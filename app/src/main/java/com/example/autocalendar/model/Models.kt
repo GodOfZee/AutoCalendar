@@ -1,5 +1,7 @@
 package com.example.autocalendar.model
 
+import androidx.annotation.StringRes
+import com.example.autocalendar.R
 import java.text.NumberFormat
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -7,13 +9,13 @@ import java.time.temporal.ChronoUnit
 import java.util.Locale
 
 /** Типы жидкостей, которые ведёт приложение. */
-enum class FluidType(val displayName: String) {
-    ENGINE_OIL("Моторное масло"),
-    COOLANT("Антифриз"),
-    BRAKE_FLUID("Тормозная жидкость"),
-    TRANSMISSION_FLUID("Трансмиссионная жидкость"),
-    POWER_STEERING("Жидкость ГУР"),
-    WASHER_FLUID("Омывающая жидкость")
+enum class FluidType(@StringRes val labelRes: Int) {
+    ENGINE_OIL(R.string.fluid_type_engine_oil),
+    COOLANT(R.string.fluid_type_coolant),
+    BRAKE_FLUID(R.string.fluid_type_brake_fluid),
+    TRANSMISSION_FLUID(R.string.fluid_type_transmission_fluid),
+    POWER_STEERING(R.string.fluid_type_power_steering),
+    WASHER_FLUID(R.string.fluid_type_washer_fluid)
 }
 
 /**
@@ -21,20 +23,20 @@ enum class FluidType(val displayName: String) {
  * чем выше коэффициент, тем быстрее расходуется ресурс жидкости.
  */
 enum class DrivingMode(
-    val displayName: String,
+    @StringRes val labelRes: Int,
     val wearCoefficient: Double,
-    val description: String
+    @StringRes val descriptionRes: Int
 ) {
-    CITY("Город", 1.15, "Пробки и частые остановки ускоряют износ"),
-    HIGHWAY("Трасса", 0.90, "Равномерная нагрузка продлевает ресурс"),
-    MIXED("Смешанный", 1.00, "Базовый коэффициент без поправки")
+    CITY(R.string.driving_mode_city, 1.15, R.string.driving_mode_city_description),
+    HIGHWAY(R.string.driving_mode_highway, 0.90, R.string.driving_mode_highway_description),
+    MIXED(R.string.driving_mode_mixed, 1.00, R.string.driving_mode_mixed_description)
 }
 
 /** Степень срочности обслуживания. */
-enum class Urgency(val label: String) {
-    OVERDUE("Просрочено"),
-    SOON("Скоро"),
-    OK("В норме")
+enum class Urgency(@StringRes val labelRes: Int) {
+    OVERDUE(R.string.urgency_overdue),
+    SOON(R.string.urgency_soon),
+    OK(R.string.urgency_ok)
 }
 
 /** Одна запись о фактической замене жидкости. */
@@ -154,17 +156,4 @@ fun Int.formatNumber(): String {
     return formatted.replace('\u00A0', ' ').replace('\u202F', ' ')
 }
 
-fun Int.formatRubles(): String = "${formatNumber()} ₽"
 
-fun Int.formatKm(): String = "${formatNumber()} км"
-
-fun Long.formatDays(): String = when {
-    this == 0L -> "истекает сегодня"
-    this > 0L -> "$this дн."
-    else -> "просрочено на ${-this} дн."
-}
-
-fun Int.remainingKmText(): String = when {
-    this >= 0 -> "${formatNumber()} км"
-    else -> "просрочено на ${(-this).formatNumber()} км"
-}

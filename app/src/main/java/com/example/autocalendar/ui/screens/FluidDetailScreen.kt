@@ -32,19 +32,27 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.autocalendar.R
+import com.example.autocalendar.data.sampleCars
 import com.example.autocalendar.model.Car
 import com.example.autocalendar.model.Fluid
 import com.example.autocalendar.model.Replacement
-import com.example.autocalendar.model.formatDays
-import com.example.autocalendar.model.formatKm
-import com.example.autocalendar.model.formatRubles
+import com.example.autocalendar.model.Urgency
 import com.example.autocalendar.model.formatRu
-import com.example.autocalendar.model.remainingKmText
 import com.example.autocalendar.ui.AutoCalendarViewModel
 import com.example.autocalendar.ui.components.StatusPill
 import com.example.autocalendar.ui.components.statusColor
+import com.example.autocalendar.ui.displayName
+import com.example.autocalendar.ui.formatDays
+import com.example.autocalendar.ui.formatKm
+import com.example.autocalendar.ui.formatRubles
+import com.example.autocalendar.ui.remainingKmText
+import com.example.autocalendar.ui.theme.AutoCalendarTheme
+import java.time.LocalDate
 import kotlin.math.roundToInt
 
 @Composable
@@ -79,7 +87,7 @@ fun FluidDetailScreen(
             ) {
                 Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(20.dp))
                 Text(
-                    text = "Добавить замену",
+                    text = stringResource(R.string.action_add_replacement),
                     modifier = Modifier.padding(start = 8.dp),
                     fontWeight = FontWeight.SemiBold
                 )
@@ -87,7 +95,7 @@ fun FluidDetailScreen(
         }
         item {
             Text(
-                text = "История замен",
+                text = stringResource(R.string.fluid_history),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.padding(top = 8.dp)
@@ -96,7 +104,7 @@ fun FluidDetailScreen(
         if (fluid.history.isEmpty()) {
             item {
                 Text(
-                    text = "Записей пока нет. Добавьте первую замену, чтобы построить прогноз.",
+                    text = stringResource(R.string.fluid_history_empty),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -123,7 +131,12 @@ private fun FluidHeader(fluid: Fluid, car: Car, today: java.time.LocalDate) {
             StatusPill(urgency)
         }
         Text(
-            text = "${car.displayName} · ${fluid.brand} · ${fluid.spec}",
+            text = stringResource(
+                R.string.format_car_fluid_spec,
+                car.displayName,
+                fluid.brand,
+                fluid.spec
+            ),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -146,13 +159,13 @@ private fun ForecastCard(fluid: Fluid, car: Car, today: java.time.LocalDate) {
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                 ForecastMetric(
-                    label = "Осталось километров",
+                    label = stringResource(R.string.label_remaining_km),
                     value = fluid.remainingKm(car).remainingKmText(),
                     accent = urgency.statusColor,
                     modifier = Modifier.weight(1f)
                 )
                 ForecastMetric(
-                    label = "Осталось дней",
+                    label = stringResource(R.string.label_remaining_days),
                     value = fluid.remainingDays(today).formatDays(),
                     accent = urgency.statusColor,
                     modifier = Modifier.weight(1f)
@@ -171,13 +184,16 @@ private fun ForecastCard(fluid: Fluid, car: Car, today: java.time.LocalDate) {
 
             Row {
                 Text(
-                    text = "Израсходовано ${(progress * 100).roundToInt()}% ресурса",
+                    text = stringResource(
+                        R.string.format_consumed_resource,
+                        (progress * 100).roundToInt()
+                    ),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f)
                 )
                 Text(
-                    text = "с учётом стиля езды",
+                    text = stringResource(R.string.fluid_style_note),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -221,27 +237,45 @@ private fun ScheduleCard(
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
-                text = "Регламент",
+                text = stringResource(R.string.fluid_schedule),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold
             )
             HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp))
-            InfoRow("Интервал по пробегу", fluid.intervalKm.formatKm())
-            InfoRow("Интервал по времени", "${fluid.intervalMonths} мес.")
-            InfoRow("Последняя замена", fluid.lastReplacedAt.formatRu())
-            InfoRow("Пробег при замене", fluid.lastReplacedMileageKm.formatKm())
-            InfoRow("Следующая по плану", fluid.nextDate().formatRu())
-            InfoRow("Стоимость последней", fluid.lastCostRub.formatRubles())
+            InfoRow(
+                label = stringResource(R.string.fluid_interval_km),
+                value = fluid.intervalKm.formatKm()
+            )
+            InfoRow(
+                label = stringResource(R.string.fluid_interval_months),
+                value = stringResource(R.string.format_interval_months, fluid.intervalMonths)
+            )
+            InfoRow(
+                label = stringResource(R.string.fluid_last_replacement),
+                value = fluid.lastReplacedAt.formatRu()
+            )
+            InfoRow(
+                label = stringResource(R.string.fluid_mileage_at_replacement),
+                value = fluid.lastReplacedMileageKm.formatKm()
+            )
+            InfoRow(
+                label = stringResource(R.string.fluid_next_planned),
+                value = fluid.nextDate().formatRu()
+            )
+            InfoRow(
+                label = stringResource(R.string.fluid_last_cost),
+                value = fluid.lastCostRub.formatRubles()
+            )
             HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Напоминать о замене",
+                        text = stringResource(R.string.fluid_notify),
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Medium
                     )
                     Text(
-                        text = "Push за 1000 км или 30 дней",
+                        text = stringResource(R.string.fluid_notify_subtitle),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -311,7 +345,11 @@ private fun HistoryCard(record: Replacement) {
                     )
                 }
                 Text(
-                    text = "${record.mileageKm.formatKm()} · ${record.brand}",
+                    text = stringResource(
+                        R.string.format_history_mileage,
+                        record.mileageKm.formatKm(),
+                        record.brand
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -330,5 +368,85 @@ private fun HistoryCard(record: Replacement) {
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+    }
+}
+
+private val fluidPreviewDate: LocalDate = LocalDate.of(2026, 12, 11)
+private fun previewCarAndFluid(): Pair<Car, Fluid> {
+    val car = sampleCars(fluidPreviewDate).first()
+    return car to car.fluids.first()
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun FluidDetailScreenPreview() {
+    val viewModel = AutoCalendarViewModel().apply {
+        openFluid(selectedCar.fluids.first().id)
+    }
+    AutoCalendarTheme {
+        FluidDetailScreen(viewModel = viewModel)
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun FluidHeaderPreview() {
+    val (car, fluid) = previewCarAndFluid()
+    AutoCalendarTheme {
+        FluidHeader(fluid = fluid, car = car, today = fluidPreviewDate)
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ForecastCardPreview() {
+    val (car, fluid) = previewCarAndFluid()
+    AutoCalendarTheme {
+        ForecastCard(fluid = fluid, car = car, today = fluidPreviewDate)
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ForecastMetricPreview() {
+    AutoCalendarTheme {
+        ForecastMetric(
+            label = stringResource(R.string.label_remaining_km),
+            value = stringResource(R.string.format_km, "1 250"),
+            accent = Urgency.SOON.statusColor
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ScheduleCardPreview() {
+    val (_, fluid) = previewCarAndFluid()
+    AutoCalendarTheme {
+        ScheduleCard(
+            fluid = fluid,
+            notificationsEnabled = true,
+            onToggleNotifications = {}
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun InfoRowPreview() {
+    AutoCalendarTheme {
+        InfoRow(
+            label = stringResource(R.string.fluid_last_replacement),
+            value = fluidPreviewDate.formatRu()
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun HistoryCardPreview() {
+    val (_, fluid) = previewCarAndFluid()
+    AutoCalendarTheme {
+        HistoryCard(record = fluid.history.first())
     }
 }

@@ -31,19 +31,28 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.autocalendar.R
 import com.example.autocalendar.data.expenseEntries
+import com.example.autocalendar.data.sampleCars
 import com.example.autocalendar.model.Car
 import com.example.autocalendar.model.ExpenseEntry
 import com.example.autocalendar.model.FluidType
-import com.example.autocalendar.model.formatRubles
 import com.example.autocalendar.model.formatRu
-import com.example.autocalendar.model.formatKm
 import com.example.autocalendar.ui.AutoCalendarViewModel
+import com.example.autocalendar.ui.UiMessage
 import com.example.autocalendar.ui.components.EmptyState
 import com.example.autocalendar.ui.components.InfoBanner
 import com.example.autocalendar.ui.components.SectionHeader
+import com.example.autocalendar.ui.displayName
+import com.example.autocalendar.ui.formatKm
+import com.example.autocalendar.ui.formatRubles
+import com.example.autocalendar.ui.theme.AutoCalendarTheme
+import java.time.LocalDate
 
 @Composable
 fun ExpensesScreen(
@@ -55,10 +64,7 @@ fun ExpensesScreen(
     val scopeCars: List<Car> = if (allCars) viewModel.cars else listOf(viewModel.selectedCar)
     val entries = scopeCars.expenseEntries()
 
-    val monthNames = listOf(
-        "Январь", "Февраль", "Март", "Апрель", "Май", "Июнь",
-        "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"
-    )
+    val monthNames = stringArrayResource(R.array.month_names)
     val monthTotal = entries
         .filter { it.replacement.date.year == today.year && it.replacement.date.month == today.month }
         .sumOf { it.replacement.costRub }
@@ -88,19 +94,19 @@ fun ExpensesScreen(
                 FilterChip(
                     selected = allCars,
                     onClick = { allCars = true },
-                    label = { Text("Все автомобили") }
+                    label = { Text(stringResource(R.string.expenses_all_cars)) }
                 )
             }
         }
 
         item {
             Text(
-                text = "Расходы на жидкости",
+                text = stringResource(R.string.expenses_title),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold
             )
             Text(
-                text = "Суммы рассчитываются по фактическим записям о заменах (FR-08).",
+                text = stringResource(R.string.expenses_description),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -109,13 +115,13 @@ fun ExpensesScreen(
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 SummaryCard(
-                    title = "За месяц",
+                    title = stringResource(R.string.expenses_month),
                     amount = monthTotal,
                     subtitle = "${monthNames[today.monthValue - 1]} ${today.year}",
                     modifier = Modifier.weight(1f)
                 )
                 SummaryCard(
-                    title = "За год",
+                    title = stringResource(R.string.expenses_year),
                     amount = yearTotal,
                     subtitle = today.year.toString(),
                     modifier = Modifier.weight(1f)
@@ -124,14 +130,14 @@ fun ExpensesScreen(
         }
 
         item {
-            SectionHeader(title = "По категориям жидкостей")
+            SectionHeader(title = stringResource(R.string.expenses_by_category))
         }
 
         if (byType.isEmpty()) {
             item {
                 EmptyState(
-                    title = "Записей о заменах нет",
-                    text = "Добавьте замену, чтобы увидеть расходы по категориям.",
+                    title = stringResource(R.string.expenses_empty_title),
+                    text = stringResource(R.string.expenses_empty_text),
                     icon = Icons.Default.ShoppingCart
                 )
             }
@@ -146,12 +152,12 @@ fun ExpensesScreen(
         }
 
         item {
-            SectionHeader(title = "Последние замены")
+            SectionHeader(title = stringResource(R.string.expenses_recent))
         }
 
         if (entries.isEmpty()) {
             item {
-                InfoBanner(text = "В выбранном автомобиле пока нет истории замен.")
+                InfoBanner(text = stringResource(R.string.expenses_no_history))
             }
         } else {
             items(entries.take(8), key = { it.replacement.id }) { entry ->
@@ -162,21 +168,18 @@ fun ExpensesScreen(
         item {
             OutlinedButton(
                 onClick = {
-                    viewModel.showMessage(
-                        "Экспорт отчёта в PDF/CSV будет подключён на следующем этапе (демо)."
-                    )
+                    viewModel.showMessage(UiMessage(R.string.expenses_export_demo))
                 },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp)
             ) {
-                Text("Выгрузить отчёт")
+                Text(stringResource(R.string.action_export_report))
             }
         }
 
         item {
             InfoBanner(
-                text = "В прототипе отчёт формируется в памяти и показывает структуру данных. " +
-                    "В целевой версии PDF/CSV сохраняются через FileProvider (FR-07, FR-16)."
+                text = stringResource(R.string.expenses_export_note)
             )
         }
     }
@@ -270,8 +273,12 @@ private fun ExpenseEntryCard(entry: ExpenseEntry) {
                 fontWeight = FontWeight.Medium
             )
             Text(
-                text = "${entry.car.displayName} · ${entry.replacement.date.formatRu()} · " +
-                    entry.replacement.mileageKm.formatKm(),
+                text = stringResource(
+                    R.string.format_entry_meta,
+                    entry.car.displayName,
+                    entry.replacement.date.formatRu(),
+                    entry.replacement.mileageKm.formatKm()
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -282,5 +289,49 @@ private fun ExpenseEntryCard(entry: ExpenseEntry) {
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.primary
         )
+    }
+}
+
+private val expensesPreviewDate: LocalDate = LocalDate.of(2026, 12, 11)
+
+@Preview(showBackground = true)
+@Composable
+private fun ExpensesScreenPreview() {
+    AutoCalendarTheme {
+        ExpensesScreen(viewModel = AutoCalendarViewModel())
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun SummaryCardPreview() {
+    AutoCalendarTheme {
+        SummaryCard(
+            title = stringResource(R.string.expenses_month),
+            amount = 12_400,
+            subtitle = "${stringArrayResource(R.array.month_names)[11]} 2026",
+            modifier = Modifier.padding(12.dp)
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun CategoryRowPreview() {
+    AutoCalendarTheme {
+        CategoryRow(
+            type = FluidType.ENGINE_OIL,
+            amount = 12_400,
+            fraction = 0.7f
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ExpenseEntryCardPreview() {
+    val entry = sampleCars(expensesPreviewDate).expenseEntries().first()
+    AutoCalendarTheme {
+        ExpenseEntryCard(entry = entry)
     }
 }

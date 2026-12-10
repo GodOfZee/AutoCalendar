@@ -23,13 +23,20 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.autocalendar.R
 import com.example.autocalendar.model.DrivingMode
 import com.example.autocalendar.ui.AutoCalendarViewModel
+import com.example.autocalendar.ui.asString
 import com.example.autocalendar.ui.components.FormErrorCard
 import com.example.autocalendar.ui.components.InfoBanner
+import com.example.autocalendar.ui.description
+import com.example.autocalendar.ui.displayName
+import com.example.autocalendar.ui.theme.AutoCalendarTheme
 
 @Composable
 fun AddCarScreen(
@@ -51,13 +58,12 @@ fun AddCarScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(
-            text = "Новый автомобиль",
+            text = stringResource(R.string.title_new_car),
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold
         )
         InfoBanner(
-            text = "Для автомобиля создаётся базовый набор жидкостей с типовыми интервалами. " +
-                "После сохранения откройте карточку жидкости и уточните бренд, спецификацию и регламент."
+            text = stringResource(R.string.add_car_info)
         )
 
         OutlinedTextField(
@@ -66,8 +72,8 @@ fun AddCarScreen(
                 brand = it
                 viewModel.clearCarFormError()
             },
-            label = { Text("Марка") },
-            placeholder = { Text("Например, Toyota") },
+            label = { Text(stringResource(R.string.add_car_brand)) },
+            placeholder = { Text(stringResource(R.string.add_car_brand_placeholder)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
@@ -78,8 +84,8 @@ fun AddCarScreen(
                 model = it
                 viewModel.clearCarFormError()
             },
-            label = { Text("Модель") },
-            placeholder = { Text("Например, Camry") },
+            label = { Text(stringResource(R.string.add_car_model)) },
+            placeholder = { Text(stringResource(R.string.add_car_model_placeholder)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
@@ -91,7 +97,7 @@ fun AddCarScreen(
                     year = it.filter(Char::isDigit).take(4)
                     viewModel.clearCarFormError()
                 },
-                label = { Text("Год выпуска") },
+                label = { Text(stringResource(R.string.add_car_year)) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier.weight(1f)
@@ -102,7 +108,7 @@ fun AddCarScreen(
                     mileage = it.filter(Char::isDigit)
                     viewModel.clearCarFormError()
                 },
-                label = { Text("Пробег, км") },
+                label = { Text(stringResource(R.string.add_car_mileage)) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier.weight(1f)
@@ -115,14 +121,14 @@ fun AddCarScreen(
                 vin = it.uppercase().take(17)
                 viewModel.clearCarFormError()
             },
-            label = { Text("VIN (необязательно)") },
-            supportingText = { Text("17 символов или оставьте пустым") },
+            label = { Text(stringResource(R.string.add_car_vin)) },
+            supportingText = { Text(stringResource(R.string.add_car_vin_support)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
 
         Text(
-            text = "Стиль эксплуатации",
+            text = stringResource(R.string.add_car_driving_mode),
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold
         )
@@ -146,7 +152,7 @@ fun AddCarScreen(
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
-        viewModel.carFormError?.let { FormErrorCard(text = it) }
+        viewModel.carFormError?.let { FormErrorCard(text = it.asString()) }
 
         Button(
             onClick = {
@@ -163,14 +169,22 @@ fun AddCarScreen(
                 .fillMaxWidth()
                 .height(52.dp)
         ) {
-            Text("Сохранить автомобиль", fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.action_save_car), fontWeight = FontWeight.SemiBold)
         }
 
         TextButton(
             onClick = viewModel::back,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text("Отмена")
+            Text(stringResource(R.string.action_cancel))
         }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun AddCarScreenPreview() {
+    AutoCalendarTheme {
+        AddCarScreen(viewModel = AutoCalendarViewModel())
     }
 }

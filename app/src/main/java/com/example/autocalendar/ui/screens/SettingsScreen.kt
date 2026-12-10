@@ -22,10 +22,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.autocalendar.R
 import com.example.autocalendar.ui.AutoCalendarViewModel
+import com.example.autocalendar.ui.UiMessage
 import com.example.autocalendar.ui.components.InfoBanner
+import com.example.autocalendar.ui.theme.AutoCalendarTheme
 
 @Composable
 fun SettingsScreen(
@@ -40,81 +45,79 @@ fun SettingsScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(
-            text = "Настройки",
+            text = stringResource(R.string.title_settings),
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold
         )
 
-        SettingsCard(title = "Аккаунт и синхронизация") {
+        SettingsCard(title = stringResource(R.string.settings_account)) {
             ToggleRow(
-                title = "Синхронизация между устройствами",
+                title = stringResource(R.string.settings_sync_title),
                 subtitle = if (viewModel.syncEnabled) {
-                    "Включена (демо). Данные остаются локальными"
+                    stringResource(R.string.settings_sync_enabled)
                 } else {
-                    "Выключена. Приложение полностью офлайн"
+                    stringResource(R.string.settings_sync_disabled)
                 },
                 checked = viewModel.syncEnabled,
                 onCheckedChange = viewModel::toggleSync
             )
             InfoBanner(
-                text = "Аккаунт не обязателен. При включении синхронизации данные " +
-                    "объединяются по стратегии last-write-wins (ADR-005)."
+                text = stringResource(R.string.settings_account_note)
             )
         }
 
-        SettingsCard(title = "Уведомления") {
+        SettingsCard(title = stringResource(R.string.settings_notifications)) {
             ToggleRow(
-                title = "Push-уведомления",
-                subtitle = "Порог: 1 000 км или 30 дней до замены",
+                title = stringResource(R.string.settings_push_title),
+                subtitle = stringResource(R.string.settings_push_subtitle),
                 checked = viewModel.notificationsEnabled,
                 onCheckedChange = viewModel::toggleNotifications
             )
             Text(
-                text = "Порог можно настроить отдельно для каждой жидкости на её карточке.",
+                text = stringResource(R.string.settings_push_note),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
 
-        SettingsCard(title = "Данные") {
+        SettingsCard(title = stringResource(R.string.settings_data)) {
             OutlinedButton(
                 onClick = {
-                    viewModel.showMessage("PDF-отчёт сформирован (демо). В целевой версии — FR-07.")
+                    viewModel.showMessage(UiMessage(R.string.settings_export_pdf_demo))
                 },
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Экспорт истории в PDF")
+                Text(stringResource(R.string.settings_export_pdf))
             }
             OutlinedButton(
                 onClick = {
-                    viewModel.showMessage("CSV-файл подготовлен (демо). В целевой версии — FR-16.")
+                    viewModel.showMessage(UiMessage(R.string.settings_export_csv_demo))
                 },
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Экспорт истории в CSV")
+                Text(stringResource(R.string.settings_export_csv))
             }
             OutlinedButton(
                 onClick = {
-                    viewModel.showMessage("Резервная копия создана (демо). В целевой версии — FR-11.")
+                    viewModel.showMessage(UiMessage(R.string.settings_backup_demo))
                 },
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Создать резервную копию")
+                Text(stringResource(R.string.settings_backup))
             }
             OutlinedButton(
                 onClick = {
-                    viewModel.showMessage("Восстановление из копии (демо). Проверка целостности — FR-11.")
+                    viewModel.showMessage(UiMessage(R.string.settings_restore_demo))
                 },
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Восстановить из копии")
+                Text(stringResource(R.string.settings_restore))
             }
         }
 
-        SettingsCard(title = "Демонстрационные данные") {
+        SettingsCard(title = stringResource(R.string.settings_demo_data)) {
             Text(
-                text = "Сбросить изменения и вернуть три автомобиля с историей замен. " +
-                    "Удобно для повторной демонстрации сценариев.",
+                text = stringResource(R.string.settings_reset_description),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -123,20 +126,34 @@ fun SettingsScreen(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp)
             ) {
-                Text("Сбросить демо-данные")
+                Text(stringResource(R.string.settings_reset_button))
             }
         }
 
-        SettingsCard(title = "О приложении") {
-            AboutRow("Приложение", "AutoCalendar")
-            AboutRow("Версия", "1.0 (интерактивный прототип)")
-            AboutRow("Платформа", "Android, minSdk 28")
-            AboutRow("Стек", "Kotlin, Jetpack Compose, Material 3")
-            AboutRow("Лабораторная", "ЛР №2 — архитектура и прототип")
+        SettingsCard(title = stringResource(R.string.settings_about)) {
+            AboutRow(
+                label = stringResource(R.string.settings_about_app),
+                value = stringResource(R.string.app_name)
+            )
+            AboutRow(
+                label = stringResource(R.string.settings_about_version),
+                value = stringResource(R.string.settings_about_version_value)
+            )
+            AboutRow(
+                label = stringResource(R.string.settings_about_platform),
+                value = stringResource(R.string.settings_about_platform_value)
+            )
+            AboutRow(
+                label = stringResource(R.string.settings_about_stack),
+                value = stringResource(R.string.settings_about_stack_value)
+            )
+            AboutRow(
+                label = stringResource(R.string.settings_about_lab),
+                value = stringResource(R.string.settings_about_lab_value)
+            )
             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
             Text(
-                text = "Прототип использует in-memory репозиторий. Целевая версия — Room + " +
-                    "DataStore + опциональная синхронизация (см. ADR-003, ADR-005).",
+                text = stringResource(R.string.settings_about_note),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -205,6 +222,48 @@ private fun AboutRow(label: String, value: String) {
             text = value,
             style = MaterialTheme.typography.bodySmall,
             fontWeight = FontWeight.Medium
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun SettingsScreenPreview() {
+    AutoCalendarTheme {
+        SettingsScreen(viewModel = AutoCalendarViewModel())
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun SettingsCardPreview() {
+    AutoCalendarTheme {
+        SettingsCard(title = stringResource(R.string.settings_notifications)) {
+            Text(stringResource(R.string.settings_push_note))
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ToggleRowPreview() {
+    AutoCalendarTheme {
+        ToggleRow(
+            title = stringResource(R.string.settings_push_title),
+            subtitle = stringResource(R.string.settings_push_subtitle),
+            checked = true,
+            onCheckedChange = {}
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun AboutRowPreview() {
+    AutoCalendarTheme {
+        AboutRow(
+            label = stringResource(R.string.settings_about_version),
+            value = stringResource(R.string.settings_about_version_value)
         )
     }
 }

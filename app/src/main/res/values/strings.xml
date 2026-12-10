@@ -1,3 +1,221 @@
 <resources>
     <string name="app_name">AutoCalendar</string>
+
+    <!-- Общие действия и подписи -->
+    <string name="action_cancel">Отмена</string>
+    <string name="action_back">Назад</string>
+    <string name="action_settings">Настройки</string>
+    <string name="action_add_car">Добавить автомобиль</string>
+    <string name="action_add_car_short">Добавить авто</string>
+    <string name="action_add_replacement">Добавить замену</string>
+    <string name="action_save_car">Сохранить автомобиль</string>
+    <string name="action_save_replacement">Сохранить замену</string>
+    <string name="action_export_report">Выгрузить отчёт</string>
+
+    <string name="label_mileage">Пробег</string>
+    <string name="label_mode">Режим</string>
+    <string name="label_fluids">Жидкостей</string>
+    <string name="label_remaining">Осталось</string>
+    <string name="label_by_time">По времени</string>
+    <string name="label_remaining_km">Осталось километров</string>
+    <string name="label_remaining_days">Осталось дней</string>
+
+    <!-- Форматирование значений -->
+    <string name="format_km">%1$s км</string>
+    <string name="format_km_overdue">просрочено на %1$s км</string>
+    <string name="format_rubles">%1$s ₽</string>
+    <string name="format_days">%1$d дн.</string>
+    <string name="format_days_overdue">просрочено на %1$d дн.</string>
+    <string name="days_expires_today">истекает сегодня</string>
+    <string name="format_percent_of_resource">%1$d%% ресурса</string>
+    <string name="format_consumed_resource">Израсходовано %1$d%% ресурса</string>
+    <string name="format_interval">Интервал %1$s / %2$d мес.</string>
+    <string name="format_interval_months">%1$d мес.</string>
+    <string name="format_wear_coefficient">Коэффициент износа %1$s</string>
+    <string name="format_vin">VIN %1$s</string>
+    <string name="vin_not_specified">VIN не указан</string>
+    <string name="format_car_fluid_spec">%1$s · %2$s · %3$s</string>
+    <string name="format_history_mileage">%1$s · %2$s</string>
+    <string name="format_entry_meta">%1$s · %2$s · %3$s</string>
+
+    <string-array name="month_names">
+        <item>Январь</item>
+        <item>Февраль</item>
+        <item>Март</item>
+        <item>Апрель</item>
+        <item>Май</item>
+        <item>Июнь</item>
+        <item>Июль</item>
+        <item>Август</item>
+        <item>Сентябрь</item>
+        <item>Октябрь</item>
+        <item>Ноябрь</item>
+        <item>Декабрь</item>
+    </string-array>
+
+    <!-- Жидкости -->
+    <string name="fluid_type_engine_oil">Моторное масло</string>
+    <string name="fluid_type_coolant">Антифриз</string>
+    <string name="fluid_type_brake_fluid">Тормозная жидкость</string>
+    <string name="fluid_type_transmission_fluid">Трансмиссионная жидкость</string>
+    <string name="fluid_type_power_steering">Жидкость ГУР</string>
+    <string name="fluid_type_washer_fluid">Омывающая жидкость</string>
+
+    <!-- Стили эксплуатации -->
+    <string name="driving_mode_city">Город</string>
+    <string name="driving_mode_city_description">Пробки и частые остановки ускоряют износ</string>
+    <string name="driving_mode_highway">Трасса</string>
+    <string name="driving_mode_highway_description">Равномерная нагрузка продлевает ресурс</string>
+    <string name="driving_mode_mixed">Смешанный</string>
+    <string name="driving_mode_mixed_description">Базовый коэффициент без поправки</string>
+
+    <!-- Срочность -->
+    <string name="urgency_overdue">Просрочено</string>
+    <string name="urgency_soon">Скоро</string>
+    <string name="urgency_ok">В норме</string>
+
+    <!-- Навигация и заголовки экранов -->
+    <string name="nav_dashboard">Главная</string>
+    <string name="nav_garage">Гараж</string>
+    <string name="nav_calendar">Календарь</string>
+    <string name="nav_expenses">Расходы</string>
+    <string name="title_settings">Настройки</string>
+    <string name="title_new_replacement">Новая замена</string>
+    <string name="title_new_car">Новый автомобиль</string>
+    <string name="title_fluid_fallback">Жидкость</string>
+
+    <!-- Главный экран -->
+    <string name="dashboard_section_fluids">Жидкости</string>
+    <string name="dashboard_status_all_ok">всё под контролем</string>
+    <string name="dashboard_attention_count">%1$d требуют внимания</string>
+    <string name="dashboard_soon_count">%1$d скоро</string>
+    <string name="dashboard_empty_title">Пока нет жидкостей</string>
+    <string name="dashboard_empty_text">Добавьте автомобиль, чтобы увидеть план обслуживания.</string>
+    <string name="next_service_title">Ближайшее обслуживание</string>
+
+    <!-- Календарь -->
+    <string name="calendar_filter_30">30 дней</string>
+    <string name="calendar_filter_90">90 дней</string>
+    <string name="calendar_overdue_visible">Просроченные видны всегда</string>
+    <string name="calendar_title">Календарь ближайших замен</string>
+    <string name="calendar_description">Список построен по всем автомобилям и отсортирован по срочности. Нажмите на запись, чтобы открыть карточку жидкости.</string>
+    <string name="calendar_empty_title">На горизонте замен нет</string>
+    <string name="calendar_empty_text">Попробуйте увеличить горизонт до 90 дней или обновите пробег.</string>
+    <string name="calendar_upcoming_planned">%1$s · по плану %2$s</string>
+
+    <!-- Гараж -->
+    <string name="garage_info">Профили хранятся локально. Переключение автомобиля меняет главный экран, календарь и отчёты. Всего автомобилей: %1$d.</string>
+    <string name="garage_tip">Совет: для нового автомобиля заводские интервалы подставляются из справочника, а затем корректируются вручную на карточке жидкости.</string>
+    <string name="garage_selected">Выбран</string>
+    <string name="garage_overdue_count">%1$d просрочено</string>
+    <string name="garage_no_overdue">Просрочек нет</string>
+    <string name="garage_open_main">Открыть главную</string>
+    <string name="garage_select">Выбрать</string>
+
+    <!-- Расходы -->
+    <string name="expenses_all_cars">Все автомобили</string>
+    <string name="expenses_title">Расходы на жидкости</string>
+    <string name="expenses_description">Суммы рассчитываются по фактическим записям о заменах (FR-08).</string>
+    <string name="expenses_month">За месяц</string>
+    <string name="expenses_year">За год</string>
+    <string name="expenses_by_category">По категориям жидкостей</string>
+    <string name="expenses_empty_title">Записей о заменах нет</string>
+    <string name="expenses_empty_text">Добавьте замену, чтобы увидеть расходы по категориям.</string>
+    <string name="expenses_recent">Последние замены</string>
+    <string name="expenses_no_history">В выбранном автомобиле пока нет истории замен.</string>
+    <string name="expenses_export_demo">Экспорт отчёта в PDF/CSV будет подключён на следующем этапе (демо).</string>
+    <string name="expenses_export_note">В прототипе отчёт формируется в памяти и показывает структуру данных. В целевой версии PDF/CSV сохраняются через FileProvider (FR-07, FR-16).</string>
+
+    <!-- Настройки -->
+    <string name="settings_account">Аккаунт и синхронизация</string>
+    <string name="settings_sync_title">Синхронизация между устройствами</string>
+    <string name="settings_sync_enabled">Включена (демо). Данные остаются локальными</string>
+    <string name="settings_sync_disabled">Выключена. Приложение полностью офлайн</string>
+    <string name="settings_account_note">Аккаунт не обязателен. При включении синхронизации данные объединяются по стратегии last-write-wins (ADR-005).</string>
+    <string name="settings_notifications">Уведомления</string>
+    <string name="settings_push_title">Push-уведомления</string>
+    <string name="settings_push_subtitle">Порог: 1 000 км или 30 дней до замены</string>
+    <string name="settings_push_note">Порог можно настроить отдельно для каждой жидкости на её карточке.</string>
+    <string name="settings_data">Данные</string>
+    <string name="settings_export_pdf">Экспорт истории в PDF</string>
+    <string name="settings_export_csv">Экспорт истории в CSV</string>
+    <string name="settings_backup">Создать резервную копию</string>
+    <string name="settings_restore">Восстановить из копии</string>
+    <string name="settings_export_pdf_demo">PDF-отчёт сформирован (демо). В целевой версии — FR-07.</string>
+    <string name="settings_export_csv_demo">CSV-файл подготовлен (демо). В целевой версии — FR-16.</string>
+    <string name="settings_backup_demo">Резервная копия создана (демо). В целевой версии — FR-11.</string>
+    <string name="settings_restore_demo">Восстановление из копии (демо). Проверка целостности — FR-11.</string>
+    <string name="settings_demo_data">Демонстрационные данные</string>
+    <string name="settings_reset_description">Сбросить изменения и вернуть три автомобиля с историей замен. Удобно для повторной демонстрации сценариев.</string>
+    <string name="settings_reset_button">Сбросить демо-данные</string>
+    <string name="settings_about">О приложении</string>
+    <string name="settings_about_app">Приложение</string>
+    <string name="settings_about_version">Версия</string>
+    <string name="settings_about_version_value">1.0 (интерактивный прототип)</string>
+    <string name="settings_about_platform">Платформа</string>
+    <string name="settings_about_platform_value">Android, minSdk 28</string>
+    <string name="settings_about_stack">Стек</string>
+    <string name="settings_about_stack_value">Kotlin, Jetpack Compose, Material 3</string>
+    <string name="settings_about_lab">Лабораторная</string>
+    <string name="settings_about_lab_value">ЛР №2 — архитектура и прототип</string>
+    <string name="settings_about_note">Прототип использует in-memory репозиторий. Целевая версия — Room + DataStore + опциональная синхронизация (см. ADR-003, ADR-005).</string>
+
+    <!-- Добавление автомобиля -->
+    <string name="add_car_info">Для автомобиля создаётся базовый набор жидкостей с типовыми интервалами. После сохранения откройте карточку жидкости и уточните бренд, спецификацию и регламент.</string>
+    <string name="add_car_brand">Марка</string>
+    <string name="add_car_brand_placeholder">Например, Toyota</string>
+    <string name="add_car_model">Модель</string>
+    <string name="add_car_model_placeholder">Например, Camry</string>
+    <string name="add_car_year">Год выпуска</string>
+    <string name="add_car_mileage">Пробег, км</string>
+    <string name="add_car_vin">VIN (необязательно)</string>
+    <string name="add_car_vin_support">17 символов или оставьте пустым</string>
+    <string name="add_car_driving_mode">Стиль эксплуатации</string>
+
+    <!-- Добавление замены -->
+    <string name="add_replacement_subtitle">%1$s. После сохранения прогноз ресурса пересчитается с учётом пробега и даты.</string>
+    <string name="add_replacement_fluid">Жидкость</string>
+    <string name="add_replacement_previous">Предыдущая замена: %1$s, %2$s. Интервал: %3$s / %4$d мес.</string>
+    <string name="add_replacement_date">Дата замены</string>
+    <string name="add_replacement_date_support">Формат ДД.ММ.ГГГГ</string>
+    <string name="add_replacement_cost">Стоимость, ₽</string>
+    <string name="add_replacement_brand">Бренд жидкости</string>
+    <string name="add_replacement_brand_placeholder">Например, Mobil 1</string>
+    <string name="add_replacement_note">Комментарий</string>
+    <string name="add_replacement_note_placeholder">Сервис, артикул, особенности</string>
+
+    <!-- Карточка жидкости -->
+    <string name="fluid_history">История замен</string>
+    <string name="fluid_history_empty">Записей пока нет. Добавьте первую замену, чтобы построить прогноз.</string>
+    <string name="fluid_style_note">с учётом стиля езды</string>
+    <string name="fluid_schedule">Регламент</string>
+    <string name="fluid_interval_km">Интервал по пробегу</string>
+    <string name="fluid_interval_months">Интервал по времени</string>
+    <string name="fluid_last_replacement">Последняя замена</string>
+    <string name="fluid_mileage_at_replacement">Пробег при замене</string>
+    <string name="fluid_next_planned">Следующая по плану</string>
+    <string name="fluid_last_cost">Стоимость последней</string>
+    <string name="fluid_notify">Напоминать о замене</string>
+    <string name="fluid_notify_subtitle">Push за 1000 км или 30 дней</string>
+
+    <!-- Сообщения и ошибки -->
+    <string name="msg_sync_enabled">Синхронизация включена (демо-режим, данные остаются на устройстве)</string>
+    <string name="msg_sync_disabled">Синхронизация отключена. Приложение работает офлайн</string>
+    <string name="msg_notifications_enabled">Push-уведомления включены</string>
+    <string name="msg_notifications_disabled">Push-уведомления отключены</string>
+    <string name="msg_replacement_saved">Замена сохранена. Прогноз ресурса пересчитан.</string>
+    <string name="msg_car_added">Автомобиль добавлен. Интервалы можно уточнить на карточках жидкостей.</string>
+    <string name="msg_demo_restored">Демонстрационные данные восстановлены.</string>
+
+    <string name="error_fluid_not_found">Жидкость не найдена. Выберите жидкость из списка.</string>
+    <string name="error_date_format">Дата должна быть в формате ДД.ММ.ГГГГ, например %1$s.</string>
+    <string name="error_date_future">Дата замены не может быть в будущем.</string>
+    <string name="error_date_before_previous">Дата не может быть раньше предыдущей замены (%1$s).</string>
+    <string name="error_mileage_invalid">Пробег должен быть целым неотрицательным числом.</string>
+    <string name="error_mileage_before_previous">Пробег не может быть меньше пробега предыдущей замены (%1$d км).</string>
+    <string name="error_cost_invalid">Стоимость должна быть целым неотрицательным числом.</string>
+    <string name="error_brand_required">Укажите марку автомобиля.</string>
+    <string name="error_model_required">Укажите модель автомобиля.</string>
+    <string name="error_year_range">Год выпуска должен быть числом от 1950 до %1$d.</string>
+    <string name="error_vin_length">VIN должен содержать 17 символов или быть пустым.</string>
 </resources>

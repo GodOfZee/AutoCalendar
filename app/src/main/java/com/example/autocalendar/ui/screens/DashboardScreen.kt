@@ -26,15 +26,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.autocalendar.R
+import com.example.autocalendar.data.sampleCars
 import com.example.autocalendar.model.Car
 import com.example.autocalendar.model.Fluid
-import com.example.autocalendar.model.formatDays
-import com.example.autocalendar.model.formatKm
-import com.example.autocalendar.model.formatNumber
-import com.example.autocalendar.model.remainingKmText
 import com.example.autocalendar.ui.AutoCalendarViewModel
 import com.example.autocalendar.ui.components.CarSwitcher
 import com.example.autocalendar.ui.components.EmptyState
@@ -42,6 +42,11 @@ import com.example.autocalendar.ui.components.FluidCard
 import com.example.autocalendar.ui.components.SectionHeader
 import com.example.autocalendar.ui.components.StatusPill
 import com.example.autocalendar.ui.components.statusColor
+import com.example.autocalendar.ui.displayName
+import com.example.autocalendar.ui.formatDays
+import com.example.autocalendar.ui.formatKm
+import com.example.autocalendar.ui.remainingKmText
+import com.example.autocalendar.ui.theme.AutoCalendarTheme
 import java.time.LocalDate
 
 @Composable
@@ -78,11 +83,12 @@ fun DashboardScreen(
 
         item {
             SectionHeader(
-                title = "Жидкости",
+                title = stringResource(R.string.dashboard_section_fluids),
                 trailing = when {
-                    attention == 0 -> "всё под контролем"
-                    car.overdueCount(today) > 0 -> "$attention требуют внимания"
-                    else -> "$attention скоро"
+                    attention == 0 -> stringResource(R.string.dashboard_status_all_ok)
+                    car.overdueCount(today) > 0 ->
+                        stringResource(R.string.dashboard_attention_count, attention)
+                    else -> stringResource(R.string.dashboard_soon_count, attention)
                 }
             )
         }
@@ -90,8 +96,8 @@ fun DashboardScreen(
         if (fluids.isEmpty()) {
             item {
                 EmptyState(
-                    title = "Пока нет жидкостей",
-                    text = "Добавьте автомобиль, чтобы увидеть план обслуживания."
+                    title = stringResource(R.string.dashboard_empty_title),
+                    text = stringResource(R.string.dashboard_empty_text)
                 )
             }
         } else {
@@ -158,7 +164,11 @@ private fun CarHeroCard(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "VIN ${car.vin.ifBlank { "не указан" }}",
+                        text = if (car.vin.isBlank()) {
+                            stringResource(R.string.vin_not_specified)
+                        } else {
+                            stringResource(R.string.format_vin, car.vin)
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f),
                         maxLines = 1,
@@ -175,20 +185,23 @@ private fun CarHeroCard(
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                HeroMetric("Пробег", car.mileageKm.formatKm())
-                HeroMetric("Режим", car.drivingMode.displayName)
-                HeroMetric("Жидкостей", car.fluids.size.toString())
+                HeroMetric(stringResource(R.string.label_mileage), car.mileageKm.formatKm())
+                HeroMetric(stringResource(R.string.label_mode), car.drivingMode.displayName)
+                HeroMetric(stringResource(R.string.label_fluids), car.fluids.size.toString())
             }
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = "Коэффициент износа ${"%.2f".format(car.drivingMode.wearCoefficient)}",
+                    text = stringResource(
+                        R.string.format_wear_coefficient,
+                        "%.2f".format(car.drivingMode.wearCoefficient)
+                    ),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
                     modifier = Modifier.weight(1f)
                 )
                 TextButton(onClick = onOpenGarage) {
-                    Text("Гараж")
+                    Text(stringResource(R.string.nav_garage))
                 }
             }
         }
@@ -229,7 +242,7 @@ private fun NextServiceHint(
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Text(
-                text = "Ближайшее обслуживание",
+                text = stringResource(R.string.next_service_title),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -247,4 +260,51 @@ private fun NextServiceHint(
         }
     }
     Spacer(modifier = Modifier.height(2.dp))
+}
+
+private val dashboardPreviewDate: LocalDate = LocalDate.of(2026, 12, 11)
+
+@Preview(showBackground = true)
+@Composable
+private fun DashboardScreenPreview() {
+    AutoCalendarTheme {
+        DashboardScreen(viewModel = AutoCalendarViewModel())
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun CarHeroCardPreview() {
+    val car = sampleCars(dashboardPreviewDate).first()
+    AutoCalendarTheme {
+        CarHeroCard(
+            car = car,
+            today = dashboardPreviewDate,
+            onOpenGarage = {}
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun HeroMetricPreview() {
+    AutoCalendarTheme {
+        HeroMetric(
+            label = stringResource(R.string.label_mileage),
+            value = stringResource(R.string.format_km, "84 200")
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun NextServiceHintPreview() {
+    val car = sampleCars(dashboardPreviewDate).first()
+    AutoCalendarTheme {
+        NextServiceHint(
+            car = car,
+            nextFluid = car.fluids.first(),
+            today = dashboardPreviewDate
+        )
+    }
 }

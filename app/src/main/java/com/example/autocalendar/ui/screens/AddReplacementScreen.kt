@@ -24,14 +24,20 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.autocalendar.R
 import com.example.autocalendar.model.Fluid
-import com.example.autocalendar.model.formatKm
 import com.example.autocalendar.model.formatRu
 import com.example.autocalendar.ui.AutoCalendarViewModel
+import com.example.autocalendar.ui.asString
 import com.example.autocalendar.ui.components.FormErrorCard
+import com.example.autocalendar.ui.displayName
+import com.example.autocalendar.ui.formatKm
+import com.example.autocalendar.ui.theme.AutoCalendarTheme
 
 @Composable
 fun AddReplacementScreen(
@@ -64,20 +70,19 @@ fun AddReplacementScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(
-            text = "Новая замена",
+            text = stringResource(R.string.title_new_replacement),
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold
         )
         Text(
-            text = "${car.displayName}. После сохранения прогноз ресурса пересчитается " +
-                "с учётом пробега и даты.",
+            text = stringResource(R.string.add_replacement_subtitle, car.displayName),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
         if (fluids.size > 1) {
             Text(
-                text = "Жидкость",
+                text = stringResource(R.string.add_replacement_fluid),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold
             )
@@ -99,10 +104,13 @@ fun AddReplacementScreen(
 
         if (selectedFluid != null) {
             Text(
-                text = "Предыдущая замена: ${selectedFluid.lastReplacedAt.formatRu()}, " +
-                    "${selectedFluid.lastReplacedMileageKm.formatKm()}. " +
-                    "Интервал: ${selectedFluid.intervalKm.formatKm()} / " +
-                    "${selectedFluid.intervalMonths} мес.",
+                text = stringResource(
+                    R.string.add_replacement_previous,
+                    selectedFluid.lastReplacedAt.formatRu(),
+                    selectedFluid.lastReplacedMileageKm.formatKm(),
+                    selectedFluid.intervalKm.formatKm(),
+                    selectedFluid.intervalMonths
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -114,8 +122,8 @@ fun AddReplacementScreen(
                 dateText = it
                 viewModel.clearFormError()
             },
-            label = { Text("Дата замены") },
-            supportingText = { Text("Формат ДД.ММ.ГГГГ") },
+            label = { Text(stringResource(R.string.add_replacement_date)) },
+            supportingText = { Text(stringResource(R.string.add_replacement_date_support)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
@@ -126,7 +134,7 @@ fun AddReplacementScreen(
                 mileageText = it.filter(Char::isDigit)
                 viewModel.clearFormError()
             },
-            label = { Text("Пробег, км") },
+            label = { Text(stringResource(R.string.add_car_mileage)) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             modifier = Modifier.fillMaxWidth()
@@ -138,7 +146,7 @@ fun AddReplacementScreen(
                 costText = it.filter(Char::isDigit)
                 viewModel.clearFormError()
             },
-            label = { Text("Стоимость, ₽") },
+            label = { Text(stringResource(R.string.add_replacement_cost)) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             modifier = Modifier.fillMaxWidth()
@@ -150,8 +158,10 @@ fun AddReplacementScreen(
                 brandText = it
                 viewModel.clearFormError()
             },
-            label = { Text("Бренд жидкости") },
-            placeholder = { Text(selectedFluid?.brand ?: "Например, Mobil 1") },
+            label = { Text(stringResource(R.string.add_replacement_brand)) },
+            placeholder = {
+                Text(selectedFluid?.brand ?: stringResource(R.string.add_replacement_brand_placeholder))
+            },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
@@ -159,13 +169,13 @@ fun AddReplacementScreen(
         OutlinedTextField(
             value = noteText,
             onValueChange = { noteText = it },
-            label = { Text("Комментарий") },
-            placeholder = { Text("Сервис, артикул, особенности") },
+            label = { Text(stringResource(R.string.add_replacement_note)) },
+            placeholder = { Text(stringResource(R.string.add_replacement_note_placeholder)) },
             minLines = 2,
             modifier = Modifier.fillMaxWidth()
         )
 
-        viewModel.formError?.let { FormErrorCard(text = it) }
+        viewModel.formError?.let { FormErrorCard(text = it.asString()) }
 
         Button(
             onClick = {
@@ -184,14 +194,23 @@ fun AddReplacementScreen(
                 .fillMaxWidth()
                 .height(52.dp)
         ) {
-            Text("Сохранить замену", fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.action_save_replacement), fontWeight = FontWeight.SemiBold)
         }
 
         TextButton(
             onClick = viewModel::back,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text("Отмена")
+            Text(stringResource(R.string.action_cancel))
         }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun AddReplacementScreenPreview() {
+    val viewModel = AutoCalendarViewModel().apply { openAddReplacement() }
+    AutoCalendarTheme {
+        AddReplacementScreen(viewModel = viewModel)
     }
 }

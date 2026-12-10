@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
+import com.example.autocalendar.R
 import com.example.autocalendar.data.defaultFluidsForNewCar
 import com.example.autocalendar.data.sampleCars
 import com.example.autocalendar.model.Car
@@ -47,15 +48,15 @@ class AutoCalendarViewModel : ViewModel() {
     var notificationsEnabled by mutableStateOf(true)
         private set
 
-    var message by mutableStateOf<String?>(null)
+    var message by mutableStateOf<UiMessage?>(null)
         private set
 
     /** Текст ошибки формы; показывается на экране добавления записи. */
-    var formError by mutableStateOf<String?>(null)
+    var formError by mutableStateOf<UiMessage?>(null)
         private set
 
     /** Текст ошибки формы добавления автомобиля. */
-    var carFormError by mutableStateOf<String?>(null)
+    var carFormError by mutableStateOf<UiMessage?>(null)
         private set
 
     val todayDate: LocalDate get() = today
@@ -125,18 +126,18 @@ class AutoCalendarViewModel : ViewModel() {
     fun toggleSync(enabled: Boolean) {
         syncEnabled = enabled
         message = if (enabled) {
-            "Синхронизация включена (демо-режим, данные остаются на устройстве)"
+            UiMessage(R.string.msg_sync_enabled)
         } else {
-            "Синхронизация отключена. Приложение работает офлайн"
+            UiMessage(R.string.msg_sync_disabled)
         }
     }
 
     fun toggleNotifications(enabled: Boolean) {
         notificationsEnabled = enabled
         message = if (enabled) {
-            "Push-уведомления включены"
+            UiMessage(R.string.msg_notifications_enabled)
         } else {
-            "Push-уведомления отключены"
+            UiMessage(R.string.msg_notifications_disabled)
         }
     }
 
@@ -144,8 +145,8 @@ class AutoCalendarViewModel : ViewModel() {
         updateFluid(fluidId) { it.copy(notifyEnabled = !it.notifyEnabled) }
     }
 
-    fun showMessage(text: String) {
-        message = text
+    fun showMessage(message: UiMessage) {
+        this.message = message
     }
 
     fun consumeMessage() {
@@ -174,43 +175,47 @@ class AutoCalendarViewModel : ViewModel() {
     ): Boolean {
         val car = selectedCar
         val fluid = car.fluidById(fluidId) ?: run {
-            formError = "Жидкость не найдена. Выберите жидкость из списка."
+            formError = UiMessage(R.string.error_fluid_not_found)
             return false
         }
 
         val date = try {
             LocalDate.parse(dateText.trim(), RU_DATE_FORMAT)
         } catch (_: DateTimeParseException) {
-            formError = "Дата должна быть в формате ДД.ММ.ГГГГ, например ${today.formatRu()}."
+            formError = UiMessage(R.string.error_date_format, listOf(today.formatRu()))
             return false
         }
 
         if (date.isAfter(today)) {
-            formError = "Дата замены не может быть в будущем."
+            formError = UiMessage(R.string.error_date_future)
             return false
         }
 
         if (date.isBefore(fluid.lastReplacedAt)) {
-            formError = "Дата не может быть раньше предыдущей замены " +
-                "(${fluid.lastReplacedAt.formatRu()})."
+            formError = UiMessage(
+                R.string.error_date_before_previous,
+                listOf(fluid.lastReplacedAt.formatRu())
+            )
             return false
         }
 
         val mileage = mileageText.trim().toIntOrNull()
         if (mileage == null || mileage < 0) {
-            formError = "Пробег должен быть целым неотрицательным числом."
+            formError = UiMessage(R.string.error_mileage_invalid)
             return false
         }
 
         if (mileage < fluid.lastReplacedMileageKm) {
-            formError = "Пробег не может быть меньше пробега предыдущей замены " +
-                "(${fluid.lastReplacedMileageKm} км)."
+            formError = UiMessage(
+                R.string.error_mileage_before_previous,
+                listOf(fluid.lastReplacedMileageKm)
+            )
             return false
         }
 
         val cost = costText.trim().toIntOrNull()
         if (cost == null || cost < 0) {
-            formError = "Стоимость должна быть целым неотрицательным числом."
+            formError = UiMessage(R.string.error_cost_invalid)
             return false
         }
 
@@ -239,7 +244,7 @@ class AutoCalendarViewModel : ViewModel() {
         cars = cars.map { if (it.id == car.id) updatedCar else it }
         selectedFluidId = fluidId
         formError = null
-        message = "Замена сохранена. Прогноз ресурса пересчитан."
+        message = UiMessage(R.string.msg_replacement_saved)
         destination = AppDestination.FluidDetail
         return true
     }
@@ -254,29 +259,29 @@ class AutoCalendarViewModel : ViewModel() {
         drivingMode: DrivingMode
     ): Boolean {
         if (brand.isBlank()) {
-            carFormError = "Укажите марку автомобиля."
+            carFormError = UiMessage(R.string.error_brand_required)
             return false
         }
         if (model.isBlank()) {
-            carFormError = "Укажите модель автомобиля."
+            carFormError = UiMessage(R.string.error_model_required)
             return false
         }
 
         val year = yearText.trim().toIntOrNull()
         if (year == null || year !in 1950..today.year + 1) {
-            carFormError = "Год выпуска должен быть числом от 1950 до ${today.year + 1}."
+            carFormError = UiMessage(R.string.error_year_range, listOf(today.year + 1))
             return false
         }
 
         val mileage = mileageText.trim().toIntOrNull()
         if (mileage == null || mileage < 0) {
-            carFormError = "Пробег должен быть целым неотрицательным числом."
+            carFormError = UiMessage(R.string.error_mileage_invalid)
             return false
         }
 
         val normalizedVin = vin.trim().uppercase()
         if (normalizedVin.isNotEmpty() && normalizedVin.length != 17) {
-            carFormError = "VIN должен содержать 17 символов или быть пустым."
+            carFormError = UiMessage(R.string.error_vin_length)
             return false
         }
 
@@ -298,7 +303,7 @@ class AutoCalendarViewModel : ViewModel() {
         selectedCarId = id
         selectedFluidId = null
         carFormError = null
-        message = "Автомобиль добавлен. Интервалы можно уточнить на карточках жидкостей."
+        message = UiMessage(R.string.msg_car_added)
         destination = AppDestination.Dashboard
         return true
     }
@@ -308,7 +313,7 @@ class AutoCalendarViewModel : ViewModel() {
         selectedCarId = cars.first().id
         selectedFluidId = null
         destination = AppDestination.Dashboard
-        message = "Демонстрационные данные восстановлены."
+        message = UiMessage(R.string.msg_demo_restored)
     }
 
     fun dashboardFluids(): List<Fluid> = selectedCar.fluids.sortedWith(

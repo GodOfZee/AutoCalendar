@@ -37,15 +37,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.autocalendar.R
+import com.example.autocalendar.data.sampleCars
 import com.example.autocalendar.model.Car
 import com.example.autocalendar.model.Fluid
 import com.example.autocalendar.model.Urgency
-import com.example.autocalendar.model.formatKm
-import com.example.autocalendar.model.remainingKmText
-import com.example.autocalendar.model.formatDays
+import com.example.autocalendar.ui.displayName
+import com.example.autocalendar.ui.formatDays
+import com.example.autocalendar.ui.formatKm
+import com.example.autocalendar.ui.label
+import com.example.autocalendar.ui.remainingKmText
+import com.example.autocalendar.ui.theme.AutoCalendarTheme
+import java.time.LocalDate
 import kotlin.math.roundToInt
 
 val Urgency.statusColor: Color
@@ -149,7 +157,7 @@ fun CarSwitcher(
         item {
             AssistChip(
                 onClick = onAddCar,
-                label = { Text("Добавить авто") },
+                label = { Text(stringResource(R.string.action_add_car_short)) },
                 leadingIcon = {
                     Icon(
                         Icons.Default.Add,
@@ -211,12 +219,12 @@ fun FluidCard(
 
                 Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                     MetricText(
-                        label = "Осталось",
+                        label = stringResource(R.string.label_remaining),
                         value = fluid.remainingKm(car).remainingKmText(),
                         accent = urgency.statusColor
                     )
                     MetricText(
-                        label = "По времени",
+                        label = stringResource(R.string.label_by_time),
                         value = fluid.remainingDays(today).formatDays(),
                         accent = urgency.statusColor
                     )
@@ -234,13 +242,20 @@ fun FluidCard(
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = "Интервал ${fluid.intervalKm.formatKm()} / ${fluid.intervalMonths} мес.",
+                        text = stringResource(
+                            R.string.format_interval,
+                            fluid.intervalKm.formatKm(),
+                            fluid.intervalMonths
+                        ),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.weight(1f)
                     )
                     Text(
-                        text = "${(progress * 100).roundToInt()}% ресурса",
+                        text = stringResource(
+                            R.string.format_percent_of_resource,
+                            (progress * 100).roundToInt()
+                        ),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -349,4 +364,114 @@ fun EmptyState(
 @Composable
 fun Spacer8() {
     Spacer(modifier = Modifier.height(8.dp))
+}
+
+private val previewDate: LocalDate = LocalDate.of(2026, 12, 11)
+private fun previewCar(): Car = sampleCars(previewDate).first()
+
+@Preview(showBackground = true)
+@Composable
+private fun StatusPillPreview() {
+    AutoCalendarTheme {
+        Row(
+            modifier = Modifier.padding(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Urgency.entries.forEach { urgency -> StatusPill(urgency) }
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun SectionHeaderPreview() {
+    AutoCalendarTheme {
+        SectionHeader(
+            title = stringResource(R.string.dashboard_section_fluids),
+            trailing = stringResource(R.string.dashboard_status_all_ok),
+            modifier = Modifier.padding(12.dp)
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun CarSwitcherPreview() {
+    AutoCalendarTheme {
+        CarSwitcher(
+            cars = sampleCars(previewDate),
+            selectedCarId = "car-camry",
+            onSelect = {},
+            onAddCar = {},
+            modifier = Modifier.padding(12.dp)
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun FluidCardPreview() {
+    val car = previewCar()
+    AutoCalendarTheme {
+        FluidCard(
+            fluid = car.fluids.first(),
+            car = car,
+            today = previewDate,
+            onClick = {},
+            modifier = Modifier.padding(12.dp)
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun MetricTextPreview() {
+    AutoCalendarTheme {
+        MetricText(
+            label = stringResource(R.string.label_remaining),
+            value = stringResource(R.string.format_km, "1 250"),
+            accent = Urgency.SOON.statusColor
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun InfoBannerPreview() {
+    AutoCalendarTheme {
+        InfoBanner(
+            text = stringResource(R.string.garage_info, 3),
+            modifier = Modifier.padding(12.dp)
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun FormErrorCardPreview() {
+    AutoCalendarTheme {
+        FormErrorCard(
+            text = stringResource(R.string.error_brand_required),
+            modifier = Modifier.padding(12.dp)
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun EmptyStatePreview() {
+    AutoCalendarTheme {
+        EmptyState(
+            title = stringResource(R.string.dashboard_empty_title),
+            text = stringResource(R.string.dashboard_empty_text)
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun Spacer8Preview() {
+    AutoCalendarTheme {
+        Spacer8()
+    }
 }

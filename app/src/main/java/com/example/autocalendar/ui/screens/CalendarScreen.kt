@@ -23,17 +23,24 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.autocalendar.R
+import com.example.autocalendar.data.sampleCars
 import com.example.autocalendar.data.upcomingItems
 import com.example.autocalendar.model.UpcomingItem
-import com.example.autocalendar.model.formatDays
 import com.example.autocalendar.model.formatRu
-import com.example.autocalendar.model.remainingKmText
 import com.example.autocalendar.ui.AutoCalendarViewModel
 import com.example.autocalendar.ui.components.EmptyState
 import com.example.autocalendar.ui.components.StatusPill
 import com.example.autocalendar.ui.components.statusColor
+import com.example.autocalendar.ui.displayName
+import com.example.autocalendar.ui.formatDays
+import com.example.autocalendar.ui.remainingKmText
+import com.example.autocalendar.ui.theme.AutoCalendarTheme
+import java.time.LocalDate
 
 @Composable
 fun CalendarScreen(
@@ -58,15 +65,15 @@ fun CalendarScreen(
                 FilterChip(
                     selected = horizon == 30,
                     onClick = { viewModel.setCalendarHorizon(30) },
-                    label = { Text("30 дней") }
+                    label = { Text(stringResource(R.string.calendar_filter_30)) }
                 )
                 FilterChip(
                     selected = horizon == 90,
                     onClick = { viewModel.setCalendarHorizon(90) },
-                    label = { Text("90 дней") }
+                    label = { Text(stringResource(R.string.calendar_filter_90)) }
                 )
                 Text(
-                    text = "Просроченные видны всегда",
+                    text = stringResource(R.string.calendar_overdue_visible),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
@@ -77,13 +84,12 @@ fun CalendarScreen(
 
         item {
             Text(
-                text = "Календарь ближайших замен",
+                text = stringResource(R.string.calendar_title),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold
             )
             Text(
-                text = "Список построен по всем автомобилям и отсортирован по срочности. " +
-                    "Нажмите на запись, чтобы открыть карточку жидкости.",
+                text = stringResource(R.string.calendar_description),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -92,8 +98,8 @@ fun CalendarScreen(
         if (items.isEmpty()) {
             item {
                 EmptyState(
-                    title = "На горизонте замен нет",
-                    text = "Попробуйте увеличить горизонт до 90 дней или обновите пробег.",
+                    title = stringResource(R.string.calendar_empty_title),
+                    text = stringResource(R.string.calendar_empty_text),
                     icon = Icons.Default.DateRange
                 )
             }
@@ -142,7 +148,11 @@ private fun UpcomingCard(
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
-                    text = "${item.car.displayName} · по плану ${item.date.formatRu()}",
+                    text = stringResource(
+                        R.string.calendar_upcoming_planned,
+                        item.car.displayName,
+                        item.date.formatRu()
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -155,5 +165,26 @@ private fun UpcomingCard(
             }
             StatusPill(item.urgency)
         }
+    }
+}
+
+private val calendarPreviewDate: LocalDate = LocalDate.of(2026, 12, 11)
+
+@Preview(showBackground = true)
+@Composable
+private fun CalendarScreenPreview() {
+    AutoCalendarTheme {
+        CalendarScreen(viewModel = AutoCalendarViewModel())
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun UpcomingCardPreview() {
+    val item = sampleCars(calendarPreviewDate)
+        .upcomingItems(calendarPreviewDate, horizonDays = 30)
+        .first()
+    AutoCalendarTheme {
+        UpcomingCard(item = item, onClick = {})
     }
 }

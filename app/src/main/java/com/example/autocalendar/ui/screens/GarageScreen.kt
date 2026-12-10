@@ -29,15 +29,22 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.autocalendar.R
+import com.example.autocalendar.data.sampleCars
 import com.example.autocalendar.model.Car
-import com.example.autocalendar.model.formatKm
 import com.example.autocalendar.ui.AppDestination
 import com.example.autocalendar.ui.AutoCalendarViewModel
 import com.example.autocalendar.ui.components.InfoBanner
 import com.example.autocalendar.ui.components.StatusPill
+import com.example.autocalendar.ui.displayName
+import com.example.autocalendar.ui.formatKm
+import com.example.autocalendar.ui.theme.AutoCalendarTheme
+import java.time.LocalDate
 
 @Composable
 fun GarageScreen(
@@ -51,8 +58,7 @@ fun GarageScreen(
     ) {
         item {
             InfoBanner(
-                text = "Профили хранятся локально. Переключение автомобиля меняет главный экран, " +
-                    "календарь и отчёты. Всего автомобилей: ${viewModel.cars.size}."
+                text = stringResource(R.string.garage_info, viewModel.cars.size)
             )
         }
 
@@ -76,7 +82,7 @@ fun GarageScreen(
             ) {
                 Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(20.dp))
                 Text(
-                    text = "Добавить автомобиль",
+                    text = stringResource(R.string.action_add_car),
                     modifier = Modifier.padding(start = 8.dp),
                     fontWeight = FontWeight.SemiBold
                 )
@@ -85,8 +91,7 @@ fun GarageScreen(
 
         item {
             InfoBanner(
-                text = "Совет: для нового автомобиля заводские интервалы подставляются " +
-                    "из справочника, а затем корректируются вручную на карточке жидкости."
+                text = stringResource(R.string.garage_tip)
             )
         }
     }
@@ -143,7 +148,11 @@ private fun CarCard(
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
-                        text = "VIN ${car.vin.ifBlank { "не указан" }}",
+                        text = if (car.vin.isBlank()) {
+                            stringResource(R.string.vin_not_specified)
+                        } else {
+                            stringResource(R.string.format_vin, car.vin)
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -157,7 +166,7 @@ private fun CarCard(
                         shape = RoundedCornerShape(50)
                     ) {
                         Text(
-                            text = "Выбран",
+                            text = stringResource(R.string.garage_selected),
                             style = MaterialTheme.typography.labelSmall,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                         )
@@ -166,16 +175,16 @@ private fun CarCard(
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                GarageMetric("Пробег", car.mileageKm.formatKm())
-                GarageMetric("Режим", car.drivingMode.displayName)
-                GarageMetric("Жидкости", car.fluids.size.toString())
+                GarageMetric(stringResource(R.string.label_mileage), car.mileageKm.formatKm())
+                GarageMetric(stringResource(R.string.label_mode), car.drivingMode.displayName)
+                GarageMetric(stringResource(R.string.label_fluids), car.fluids.size.toString())
             }
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (overdue > 0) {
                     StatusPill(com.example.autocalendar.model.Urgency.OVERDUE)
                     Text(
-                        text = "$overdue просрочено",
+                        text = stringResource(R.string.garage_overdue_count, overdue),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
                         modifier = Modifier.padding(start = 8.dp)
@@ -183,7 +192,7 @@ private fun CarCard(
                 } else {
                     StatusPill(com.example.autocalendar.model.Urgency.OK)
                     Text(
-                        text = "Просрочек нет",
+                        text = stringResource(R.string.garage_no_overdue),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(start = 8.dp)
@@ -195,7 +204,11 @@ private fun CarCard(
                     contentPadding = PaddingValues(0.dp)
                 ) {
                     Text(
-                        text = if (selected) "Открыть главную" else "Выбрать",
+                        text = if (selected) {
+                            stringResource(R.string.garage_open_main)
+                        } else {
+                            stringResource(R.string.garage_select)
+                        },
                         modifier = Modifier.fillMaxWidth(),
                         textAlign = androidx.compose.ui.text.style.TextAlign.End
                     )
@@ -217,6 +230,41 @@ private fun GarageMetric(label: String, value: String) {
             text = value,
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.Medium
+        )
+    }
+}
+
+private val garagePreviewDate: LocalDate = LocalDate.of(2026, 12, 11)
+
+@Preview(showBackground = true)
+@Composable
+private fun GarageScreenPreview() {
+    AutoCalendarTheme {
+        GarageScreen(viewModel = AutoCalendarViewModel())
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun CarCardPreview() {
+    val car = sampleCars(garagePreviewDate).first()
+    AutoCalendarTheme {
+        CarCard(
+            car = car,
+            selected = true,
+            today = garagePreviewDate,
+            onClick = {}
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun GarageMetricPreview() {
+    AutoCalendarTheme {
+        GarageMetric(
+            label = stringResource(R.string.label_mileage),
+            value = stringResource(R.string.format_km, "84 200")
         )
     }
 }

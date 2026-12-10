@@ -1,11 +1,13 @@
 package com.example.autocalendar.ui
 
+import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.example.autocalendar.R
 
 /** Экраны прототипа. Навигация хранится в состоянии ViewModel. */
 sealed interface AppDestination {
@@ -22,13 +24,13 @@ sealed interface AppDestination {
 /** Пункты нижней навигации. */
 enum class TopLevelDestination(
     val destination: AppDestination,
-    val label: String,
+    @StringRes val labelRes: Int,
     val icon: ImageVector
 ) {
-    DASHBOARD(AppDestination.Dashboard, "Главная", Icons.Default.Home),
-    GARAGE(AppDestination.Garage, "Гараж", Icons.AutoMirrored.Filled.List),
-    CALENDAR(AppDestination.Calendar, "Календарь", Icons.Default.DateRange),
-    EXPENSES(AppDestination.Expenses, "Расходы", Icons.Default.ShoppingCart)
+    DASHBOARD(AppDestination.Dashboard, R.string.nav_dashboard, Icons.Default.Home),
+    GARAGE(AppDestination.Garage, R.string.nav_garage, Icons.AutoMirrored.Filled.List),
+    CALENDAR(AppDestination.Calendar, R.string.nav_calendar, Icons.Default.DateRange),
+    EXPENSES(AppDestination.Expenses, R.string.nav_expenses, Icons.Default.ShoppingCart)
 }
 
 val AppDestination.isTopLevel: Boolean
