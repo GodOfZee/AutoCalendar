@@ -1,5 +1,6 @@
 package com.example.autocalendar.model
 
+import com.example.autocalendar.domain.strategy.IntervalStrategies
 import java.text.NumberFormat
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -44,6 +45,7 @@ data class Replacement(
     val mileageKm: Int,
     val costRub: Int,
     val brand: String,
+    val spec: String = "",
     val note: String = ""
 )
 
@@ -67,9 +69,12 @@ data class Fluid(
 ) {
     fun nextDate(): LocalDate = lastReplacedAt.plusMonths(intervalMonths.toLong())
 
-    /** Интервал с поправкой на стиль езды (FR-02). */
+    /**
+     * Интервал с поправкой на стиль езды (FR-02). Конкретная стратегия
+     * выбирается по режиму (паттерн Strategy, см. domain/strategy).
+     */
     fun effectiveIntervalKm(mode: DrivingMode): Int =
-        (intervalKm / mode.wearCoefficient).toInt().coerceAtLeast(1_000)
+        IntervalStrategies.forMode(mode).effectiveIntervalKm(intervalKm)
 
     fun remainingKm(car: Car): Int =
         lastReplacedMileageKm + effectiveIntervalKm(car.drivingMode) - car.mileageKm

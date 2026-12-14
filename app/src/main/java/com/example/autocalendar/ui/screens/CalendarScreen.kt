@@ -25,7 +25,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.example.autocalendar.data.upcomingItems
 import com.example.autocalendar.model.UpcomingItem
 import com.example.autocalendar.model.formatDays
 import com.example.autocalendar.model.formatRu
@@ -40,9 +39,8 @@ fun CalendarScreen(
     viewModel: AutoCalendarViewModel,
     modifier: Modifier = Modifier
 ) {
-    val today = viewModel.todayDate
     val horizon = viewModel.calendarHorizonDays
-    val items = viewModel.cars.upcomingItems(today, horizon)
+    val items = viewModel.calendarItems()
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),

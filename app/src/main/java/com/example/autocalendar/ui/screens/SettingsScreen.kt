@@ -1,5 +1,8 @@
 package com.example.autocalendar.ui.screens
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -13,6 +16,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -22,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.autocalendar.ui.AutoCalendarViewModel
@@ -32,6 +37,38 @@ fun SettingsScreen(
     viewModel: AutoCalendarViewModel,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
+    val createBackupLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        val stream = uri?.let(context.contentResolver::openOutputStream)
+        if (stream != null) {
+            viewModel.exportBackup(stream)
+        } else {
+            viewModel.showMessage("Не удалось открыть файл для записи.")
+        }
+    }
+    val openBackupLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        val stream = uri?.let(context.contentResolver::openInputStream)
+        if (stream != null) {
+            viewModel.importBackup(stream)
+        } else {
+            viewModel.showMessage("Не удалось открыть файл копии.")
+        }
+    }
+    val createCsvLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/csv")
+    ) { uri ->
+        val stream = uri?.let(context.contentResolver::openOutputStream)
+        if (stream != null) {
+            viewModel.exportCsv(stream)
+        } else {
+            viewModel.showMessage("Не удалось открыть файл для записи.")
+        }
+    }
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -65,10 +102,44 @@ fun SettingsScreen(
         SettingsCard(title = "Уведомления") {
             ToggleRow(
                 title = "Push-уведомления",
-                subtitle = "Порог: 1 000 км или 30 дней до замены",
+                subtitle = "Порог: ${viewModel.reminderThresholdKm} км или ${viewModel.reminderThresholdDays} дн.",
                 checked = viewModel.notificationsEnabled,
                 onCheckedChange = viewModel::toggleNotifications
             )
+            Text(
+                text = "Порог по пробегу",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.horizontalScroll(rememberScrollState())
+            ) {
+                listOf(500, 1_000, 2_000).forEach { km ->
+                    FilterChip(
+                        selected = viewModel.reminderThresholdKm == km,
+                        onClick = { viewModel.setReminderThreshold(km = km) },
+                        label = { Text("$km км") }
+                    )
+                }
+            }
+            Text(
+                text = "Порог по времени",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.horizontalScroll(rememberScrollState())
+            ) {
+                listOf(7, 30, 60).forEach { days ->
+                    FilterChip(
+                        selected = viewModel.reminderThresholdDays == days,
+                        onClick = { viewModel.setReminderThreshold(days = days) },
+                        label = { Text("$days дн.") }
+                    )
+                }
+            }
             Text(
                 text = "Порог можно настроить отдельно для каждой жидкости на её карточке.",
                 style = MaterialTheme.typography.bodySmall,
@@ -86,24 +157,22 @@ fun SettingsScreen(
                 Text("Экспорт истории в PDF")
             }
             OutlinedButton(
-                onClick = {
-                    viewModel.showMessage("CSV-файл подготовлен (демо). В целевой версии — FR-16.")
-                },
+                onClick = { createCsvLauncher.launch("autocalendar-history.csv") },
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text("Экспорт истории в CSV")
             }
             OutlinedButton(
-                onClick = {
-                    viewModel.showMessage("Резервная копия создана (демо). В целевой версии — FR-11.")
-                },
+                onClick = { createBackupLauncher.launch("autocalendar-backup.json") },
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text("Создать резервную копию")
             }
             OutlinedButton(
                 onClick = {
-                    viewModel.showMessage("Восстановление из копии (демо). Проверка целостности — FR-11.")
+                    openBackupLauncher.launch(
+                        arrayOf("application/json", "text/plain", "application/octet-stream")
+                    )
                 },
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -129,14 +198,15 @@ fun SettingsScreen(
 
         SettingsCard(title = "О приложении") {
             AboutRow("Приложение", "AutoCalendar")
-            AboutRow("Версия", "1.0 (интерактивный прототип)")
+            AboutRow("Версия", "1.0 (финализация прототипа)")
             AboutRow("Платформа", "Android, minSdk 28")
-            AboutRow("Стек", "Kotlin, Jetpack Compose, Material 3")
-            AboutRow("Лабораторная", "ЛР №2 — архитектура и прототип")
+            AboutRow("Стек", "Kotlin, Jetpack Compose, Material 3, DataStore, WorkManager")
+            AboutRow("Лабораторная", "ЛР №3 — реализация и тестирование")
             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
             Text(
-                text = "Прототип использует in-memory репозиторий. Целевая версия — Room + " +
-                    "DataStore + опциональная синхронизация (см. ADR-003, ADR-005).",
+                text = "Данные хранятся локально в JSON-снимке и Preferences DataStore. " +
+                    "Приложение работает офлайн; серверная синхронизация остаётся " +
+                    "опциональным расширением (см. docs/LR3.md).",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

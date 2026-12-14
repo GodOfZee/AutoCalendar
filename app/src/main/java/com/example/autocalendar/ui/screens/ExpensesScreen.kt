@@ -33,8 +33,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.example.autocalendar.data.expenseEntries
-import com.example.autocalendar.model.Car
 import com.example.autocalendar.model.ExpenseEntry
 import com.example.autocalendar.model.FluidType
 import com.example.autocalendar.model.formatRubles
@@ -52,25 +50,16 @@ fun ExpensesScreen(
 ) {
     var allCars by rememberSaveable { mutableStateOf(false) }
     val today = viewModel.todayDate
-    val scopeCars: List<Car> = if (allCars) viewModel.cars else listOf(viewModel.selectedCar)
-    val entries = scopeCars.expenseEntries()
+    val report = viewModel.expensesReport(allCars)
+    val entries = report.entries
+    val monthTotal = report.monthTotalRub
+    val yearTotal = report.yearTotalRub
 
     val monthNames = listOf(
         "Январь", "Февраль", "Март", "Апрель", "Май", "Июнь",
         "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"
     )
-    val monthTotal = entries
-        .filter { it.replacement.date.year == today.year && it.replacement.date.month == today.month }
-        .sumOf { it.replacement.costRub }
-    val yearTotal = entries
-        .filter { it.replacement.date.year == today.year }
-        .sumOf { it.replacement.costRub }
-
-    val byType = entries
-        .groupBy { it.fluid.type }
-        .mapValues { (_, items) -> items.sumOf { it.replacement.costRub } }
-        .toList()
-        .sortedByDescending { it.second }
+    val byType = report.byType.map { it.type to it.amountRub }
     val maxCategory = byType.maxOfOrNull { it.second }?.coerceAtLeast(1) ?: 1
 
     LazyColumn(

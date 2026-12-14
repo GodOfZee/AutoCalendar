@@ -4,28 +4,39 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
-import com.example.autocalendar.data.defaultFluidsForNewCar
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
 import com.example.autocalendar.data.sampleCars
+import com.example.autocalendar.di.AppContainer
+import com.example.autocalendar.domain.usecase.AddCarInput
+import com.example.autocalendar.domain.usecase.AddCarResult
+import com.example.autocalendar.domain.usecase.AddReplacementInput
+import com.example.autocalendar.domain.usecase.AddReplacementResult
+import com.example.autocalendar.domain.usecase.ExpensesReport
+import com.example.autocalendar.domain.usecase.ImportBackupResult
 import com.example.autocalendar.model.Car
 import com.example.autocalendar.model.DrivingMode
 import com.example.autocalendar.model.Fluid
-import com.example.autocalendar.model.Replacement
-import com.example.autocalendar.model.RU_DATE_FORMAT
-import com.example.autocalendar.model.Urgency
-import com.example.autocalendar.model.formatRu
+import com.example.autocalendar.model.UpcomingItem
+import java.io.InputStream
+import java.io.OutputStream
 import java.time.LocalDate
-import java.time.format.DateTimeParseException
-import kotlin.math.max
+import kotlinx.coroutines.launch
 
 /**
- * Состояние интерактивного прототипа. В целевой архитектуре (см. ADR-001)
- * ViewModel вызывает use case-ы и репозитории; в прототипе данные хранятся
- * в памяти, чтобы приложение запускалось без БД и сетевых зависимостей.
+ * Presentation-слой: хранит состояние экранов и вызывает use case-ы.
+ *
+ * ViewModel не содержит бизнес-правил и не работает с файлами напрямую.
+ * Все операции проходят через [AppContainer], поэтому сценарии тестируются
+ * отдельно от Compose (см. domain/usecase и тесты).
  */
-class AutoCalendarViewModel : ViewModel() {
+class AutoCalendarViewModel(
+    private val container: AppContainer
+) : ViewModel() {
 
     private val today: LocalDate = LocalDate.now()
 
+    /** Начальное значение совпадает с seed-набором репозитория, затем заменяется потоком. */
     var cars by mutableStateOf(sampleCars(today))
         private set
 
@@ -47,6 +58,12 @@ class AutoCalendarViewModel : ViewModel() {
     var notificationsEnabled by mutableStateOf(true)
         private set
 
+    var reminderThresholdKm by mutableStateOf(1_000)
+        private set
+
+    var reminderThresholdDays by mutableStateOf(30)
+        private set
+
     var message by mutableStateOf<String?>(null)
         private set
 
@@ -57,6 +74,39 @@ class AutoCalendarViewModel : ViewModel() {
     /** Текст ошибки формы добавления автомобиля. */
     var carFormError by mutableStateOf<String?>(null)
         private set
+
+    private var persistedCarId: String? = null
+    private var restoredSelection = false
+
+    init {
+        viewModelScope.launch {
+            container.carRepository.observeCars().collect { loaded ->
+                if (loaded.isEmpty()) return@collect
+                cars = loaded
+                if (cars.none { it.id == selectedCarId }) {
+                    selectedCarId = persistedCarId
+                        ?.takeIf { id -> cars.any { it.id == id } }
+                        ?: cars.first().id
+                }
+            }
+        }
+        viewModelScope.launch {
+            container.settingsRepository.settings.collect { settings ->
+                persistedCarId = settings.selectedCarId
+                calendarHorizonDays = settings.calendarHorizonDays
+                syncEnabled = settings.syncEnabled
+                notificationsEnabled = settings.notificationsEnabled
+                reminderThresholdKm = settings.reminderThresholdKm
+                reminderThresholdDays = settings.reminderThresholdDays
+                if (!restoredSelection) {
+                    restoredSelection = true
+                    settings.selectedCarId
+                        ?.takeIf { id -> cars.any { it.id == id } }
+                        ?.let { selectedCarId = it }
+                }
+            }
+        }
+    }
 
     val todayDate: LocalDate get() = today
 
@@ -70,6 +120,7 @@ class AutoCalendarViewModel : ViewModel() {
         if (cars.any { it.id == carId }) {
             selectedCarId = carId
             selectedFluidId = null
+            viewModelScope.launch { container.settingsRepository.setSelectedCarId(carId) }
         }
     }
 
@@ -88,6 +139,7 @@ class AutoCalendarViewModel : ViewModel() {
         selectedCarId = carId
         selectedFluidId = fluidId
         destination = AppDestination.FluidDetail
+        viewModelScope.launch { container.settingsRepository.setSelectedCarId(carId) }
     }
 
     fun openAddReplacement(fluidId: String? = null) {
@@ -119,7 +171,9 @@ class AutoCalendarViewModel : ViewModel() {
     }
 
     fun setCalendarHorizon(days: Int) {
-        calendarHorizonDays = if (days == 90) 90 else 30
+        val normalized = if (days == 90) 90 else 30
+        calendarHorizonDays = normalized
+        viewModelScope.launch { container.settingsRepository.setCalendarHorizon(normalized) }
     }
 
     fun toggleSync(enabled: Boolean) {
@@ -129,6 +183,7 @@ class AutoCalendarViewModel : ViewModel() {
         } else {
             "Синхронизация отключена. Приложение работает офлайн"
         }
+        viewModelScope.launch { container.settingsRepository.setSyncEnabled(enabled) }
     }
 
     fun toggleNotifications(enabled: Boolean) {
@@ -138,10 +193,40 @@ class AutoCalendarViewModel : ViewModel() {
         } else {
             "Push-уведомления отключены"
         }
+        viewModelScope.launch {
+            container.settingsRepository.setNotificationsEnabled(enabled)
+            refreshReminders()
+        }
+    }
+
+    /**
+     * Настраивает порог напоминаний (FR-05.1). Значение сохраняется в DataStore
+     * и сразу применяется к следующей проверке.
+     */
+    fun setReminderThreshold(km: Int? = null, days: Int? = null) {
+        val newKm = (km ?: reminderThresholdKm).coerceAtLeast(0)
+        val newDays = (days ?: reminderThresholdDays).coerceAtLeast(0)
+        reminderThresholdKm = newKm
+        reminderThresholdDays = newDays
+        message = "Порог напоминаний: $newKm км или $newDays дн."
+        viewModelScope.launch {
+            container.settingsRepository.setReminderThresholds(newKm, newDays)
+            refreshReminders()
+        }
     }
 
     fun toggleFluidNotification(fluidId: String) {
-        updateFluid(fluidId) { it.copy(notifyEnabled = !it.notifyEnabled) }
+        viewModelScope.launch {
+            val wasEnabled = selectedCar.fluidById(fluidId)?.notifyEnabled == true
+            if (container.toggleFluidNotification(selectedCar.id, fluidId)) {
+                message = if (wasEnabled) {
+                    "Напоминание для жидкости отключено"
+                } else {
+                    "Напоминание для жидкости включено"
+                }
+                refreshReminders()
+            }
+        }
     }
 
     fun showMessage(text: String) {
@@ -161,8 +246,8 @@ class AutoCalendarViewModel : ViewModel() {
     }
 
     /**
-     * Добавляет запись о замене и пересчитывает прогноз (FR-01, FR-06).
-     * Возвращает false и заполняет [formError], если данные не прошли валидацию.
+     * Добавляет запись о замене через use case (FR-01, FR-06, FR-13).
+     * Ошибки валидации возвращаются доменным слоем и показываются в форме.
      */
     fun addReplacement(
         fluidId: String,
@@ -170,81 +255,36 @@ class AutoCalendarViewModel : ViewModel() {
         mileageText: String,
         costText: String,
         brand: String,
+        spec: String,
         note: String
-    ): Boolean {
-        val car = selectedCar
-        val fluid = car.fluidById(fluidId) ?: run {
-            formError = "Жидкость не найдена. Выберите жидкость из списка."
-            return false
+    ) {
+        viewModelScope.launch {
+            val result = container.addReplacement(
+                AddReplacementInput(
+                    carId = selectedCar.id,
+                    fluidId = fluidId,
+                    dateText = dateText,
+                    mileageText = mileageText,
+                    costText = costText,
+                    brand = brand,
+                    spec = spec,
+                    note = note
+                )
+            )
+            when (result) {
+                is AddReplacementResult.Invalid -> formError = result.error.message
+                is AddReplacementResult.Success -> {
+                    selectedFluidId = fluidId
+                    formError = null
+                    message = "Замена сохранена. Прогноз ресурса пересчитан."
+                    destination = AppDestination.FluidDetail
+                    refreshReminders()
+                }
+            }
         }
-
-        val date = try {
-            LocalDate.parse(dateText.trim(), RU_DATE_FORMAT)
-        } catch (_: DateTimeParseException) {
-            formError = "Дата должна быть в формате ДД.ММ.ГГГГ, например ${today.formatRu()}."
-            return false
-        }
-
-        if (date.isAfter(today)) {
-            formError = "Дата замены не может быть в будущем."
-            return false
-        }
-
-        if (date.isBefore(fluid.lastReplacedAt)) {
-            formError = "Дата не может быть раньше предыдущей замены " +
-                "(${fluid.lastReplacedAt.formatRu()})."
-            return false
-        }
-
-        val mileage = mileageText.trim().toIntOrNull()
-        if (mileage == null || mileage < 0) {
-            formError = "Пробег должен быть целым неотрицательным числом."
-            return false
-        }
-
-        if (mileage < fluid.lastReplacedMileageKm) {
-            formError = "Пробег не может быть меньше пробега предыдущей замены " +
-                "(${fluid.lastReplacedMileageKm} км)."
-            return false
-        }
-
-        val cost = costText.trim().toIntOrNull()
-        if (cost == null || cost < 0) {
-            formError = "Стоимость должна быть целым неотрицательным числом."
-            return false
-        }
-
-        val record = Replacement(
-            id = "replacement-${System.currentTimeMillis()}",
-            date = date,
-            mileageKm = mileage,
-            costRub = cost,
-            brand = brand.trim().ifBlank { fluid.brand },
-            note = note.trim()
-        )
-
-        val updatedFluid = fluid.copy(
-            brand = record.brand,
-            lastReplacedAt = date,
-            lastReplacedMileageKm = mileage,
-            lastCostRub = cost,
-            history = (fluid.history + record).sortedByDescending { it.date }
-        )
-
-        val updatedCar = car.copy(
-            mileageKm = max(car.mileageKm, mileage),
-            fluids = car.fluids.map { if (it.id == fluidId) updatedFluid else it }
-        )
-
-        cars = cars.map { if (it.id == car.id) updatedCar else it }
-        selectedFluidId = fluidId
-        formError = null
-        message = "Замена сохранена. Прогноз ресурса пересчитан."
-        destination = AppDestination.FluidDetail
-        return true
     }
 
-    /** Создаёт новый автомобиль с базовым набором жидкостей (FR-03, FR-04). */
+    /** Создаёт новый автомобиль через use case (FR-03, FR-04). */
     fun addCar(
         brand: String,
         model: String,
@@ -252,89 +292,123 @@ class AutoCalendarViewModel : ViewModel() {
         mileageText: String,
         vin: String,
         drivingMode: DrivingMode
-    ): Boolean {
-        if (brand.isBlank()) {
-            carFormError = "Укажите марку автомобиля."
-            return false
+    ) {
+        viewModelScope.launch {
+            val result = container.addCar(
+                AddCarInput(
+                    brand = brand,
+                    model = model,
+                    yearText = yearText,
+                    mileageText = mileageText,
+                    vin = vin,
+                    drivingMode = drivingMode
+                )
+            )
+            when (result) {
+                is AddCarResult.Invalid -> carFormError = result.error.message
+                is AddCarResult.Success -> {
+                    selectedCarId = result.car.id
+                    selectedFluidId = null
+                    carFormError = null
+                    message = "Автомобиль добавлен. Интервалы можно уточнить на карточках жидкостей."
+                    destination = AppDestination.Dashboard
+                    viewModelScope.launch {
+                        container.settingsRepository.setSelectedCarId(result.car.id)
+                    }
+                    refreshReminders()
+                }
+            }
         }
-        if (model.isBlank()) {
-            carFormError = "Укажите модель автомобиля."
-            return false
-        }
-
-        val year = yearText.trim().toIntOrNull()
-        if (year == null || year !in 1950..today.year + 1) {
-            carFormError = "Год выпуска должен быть числом от 1950 до ${today.year + 1}."
-            return false
-        }
-
-        val mileage = mileageText.trim().toIntOrNull()
-        if (mileage == null || mileage < 0) {
-            carFormError = "Пробег должен быть целым неотрицательным числом."
-            return false
-        }
-
-        val normalizedVin = vin.trim().uppercase()
-        if (normalizedVin.isNotEmpty() && normalizedVin.length != 17) {
-            carFormError = "VIN должен содержать 17 символов или быть пустым."
-            return false
-        }
-
-        val id = "car-${System.currentTimeMillis()}"
-        val accents = listOf(0xFF176B4D, 0xFF1B4F8A, 0xFF8A5A00, 0xFF6A3E8A)
-        val newCar = Car(
-            id = id,
-            brand = brand.trim(),
-            model = model.trim(),
-            year = year,
-            vin = normalizedVin,
-            mileageKm = mileage,
-            drivingMode = drivingMode,
-            fluids = defaultFluidsForNewCar(id, mileage, today),
-            accentColor = accents[cars.size % accents.size]
-        )
-
-        cars = cars + newCar
-        selectedCarId = id
-        selectedFluidId = null
-        carFormError = null
-        message = "Автомобиль добавлен. Интервалы можно уточнить на карточках жидкостей."
-        destination = AppDestination.Dashboard
-        return true
     }
 
     fun resetDemoData() {
-        cars = sampleCars(today)
-        selectedCarId = cars.first().id
-        selectedFluidId = null
-        destination = AppDestination.Dashboard
-        message = "Демонстрационные данные восстановлены."
+        viewModelScope.launch {
+            val restored = container.resetDemoData()
+            selectedCarId = restored.first().id
+            selectedFluidId = null
+            destination = AppDestination.Dashboard
+            message = "Демонстрационные данные восстановлены."
+            viewModelScope.launch {
+                container.settingsRepository.setSelectedCarId(selectedCarId)
+            }
+            refreshReminders()
+        }
     }
 
-    fun dashboardFluids(): List<Fluid> = selectedCar.fluids.sortedWith(
-        compareBy<Fluid> { urgencyRank(it.status(selectedCar, today)) }
-            .thenBy { it.remainingDays(today) }
-            .thenBy { it.remainingKm(selectedCar) }
-    )
+    /** Экспорт резервной копии в поток, открытый через SAF (FR-11). */
+    fun exportBackup(output: OutputStream) {
+        viewModelScope.launch {
+            try {
+                output.use { container.exportBackup(it) }
+                message = "Резервная копия сохранена."
+            } catch (error: Exception) {
+                message = "Не удалось создать копию: ${error.message}"
+            }
+        }
+    }
 
-    fun attentionCount(): Int = selectedCar.attentionCount(today)
+    /** Импорт резервной копии; текущие данные не меняются при ошибке (FR-11). */
+    fun importBackup(input: InputStream) {
+        viewModelScope.launch {
+            val result = try {
+                input.use { container.importBackup(it) }
+            } catch (error: Exception) {
+                ImportBackupResult.Invalid("Не удалось прочитать файл: ${error.message}")
+            }
+            when (result) {
+                is ImportBackupResult.Invalid -> message = result.reason
+                is ImportBackupResult.Success -> {
+                    selectedCarId = result.settings?.selectedCarId
+                        ?.takeIf { id -> result.cars.any { it.id == id } }
+                        ?: result.cars.first().id
+                    selectedFluidId = null
+                    message = "Восстановлено автомобилей: ${result.cars.size}."
+                    viewModelScope.launch {
+                        container.settingsRepository.setSelectedCarId(selectedCarId)
+                    }
+                    refreshReminders()
+                }
+            }
+        }
+    }
+
+    /** Экспорт истории выбранного автомобиля в CSV (FR-16). */
+    fun exportCsv(output: OutputStream) {
+        viewModelScope.launch {
+            try {
+                output.use { container.exportCsv(it, scopeCarId = selectedCar.id) }
+                message = "CSV-файл сохранён."
+            } catch (error: Exception) {
+                message = "Не удалось сохранить CSV: ${error.message}"
+            }
+        }
+    }
+
+    fun dashboardFluids(): List<Fluid> = container.buildDashboard(selectedCar).fluids
+
+    fun attentionCount(): Int = container.buildDashboard(selectedCar).attentionCount
 
     fun totalAttentionCount(): Int = cars.sumOf { it.attentionCount(today) }
 
-    fun nextUpcoming(): Fluid? = selectedCar.fluids.minByOrNull { it.remainingDays(today) }
+    fun nextUpcoming(): Fluid? = container.buildDashboard(selectedCar).nextFluid
 
-    private fun urgencyRank(urgency: Urgency): Int = when (urgency) {
-        Urgency.OVERDUE -> 0
-        Urgency.SOON -> 1
-        Urgency.OK -> 2
+    fun calendarItems(): List<UpcomingItem> =
+        container.buildCalendar(cars, calendarHorizonDays)
+
+    fun expensesReport(allCars: Boolean): ExpensesReport =
+        container.buildExpenses(cars, scopeCarId = if (allCars) null else selectedCar.id)
+
+    private suspend fun refreshReminders() {
+        runCatching { container.syncReminders() }
     }
 
-    private fun updateFluid(fluidId: String, transform: (Fluid) -> Fluid) {
-        val car = selectedCar
-        if (car.fluidById(fluidId) == null) return
-        val updatedCar = car.copy(
-            fluids = car.fluids.map { if (it.id == fluidId) transform(it) else it }
-        )
-        cars = cars.map { if (it.id == car.id) updatedCar else it }
+    companion object {
+        /** Фабрика для Compose: передаёт DI-контейнер в ViewModel. */
+        fun factory(container: AppContainer): ViewModelProvider.Factory =
+            object : ViewModelProvider.Factory {
+                @Suppress("UNCHECKED_CAST")
+                override fun <T : ViewModel> create(modelClass: Class<T>): T =
+                    AutoCalendarViewModel(container) as T
+            }
     }
 }

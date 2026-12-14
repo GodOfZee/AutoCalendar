@@ -33,26 +33,9 @@ flowchart TD
     ROOT --> REF["Конвейер справочника<br/>заводских интервалов"]
 
     CLIENT --> PRES["Presentation"]
-    PRES --> SCREENS["Экраны<br/>Главная, Гараж, Календарь,<br/>Расходы, Карточка жидкости,<br/>Добавление замены, Настройки"]
-    PRES --> STATE["Состояние и навигация<br/>ViewModel + sealed destinations"]
-    PRES --> UIKIT["UI-компоненты<br/>карточки, статусы, формы,<br/>индикаторы ресурса"]
-
     CLIENT --> DOMAIN["Domain"]
-    DOMAIN --> MODELS["Модели предметной области<br/>Car, Fluid, Replacement"]
-    DOMAIN --> CALC["Расчёт ресурса<br/>км/дни, стиль езды, статусы"]
-    DOMAIN --> USECASES["Use cases<br/>добавить замену, обновить пробег,<br/>календарь, отчёт по затратам"]
-
     CLIENT --> DATA["Data"]
-    DATA --> REPOS["Репозитории<br/>CarRepository, FluidRepository,<br/>ReplacementRepository"]
-    DATA --> LOCAL["Локальное хранилище<br/>Room (SQLite) + DataStore"]
-    DATA --> SYNCCLIENT["Sync-клиент<br/>REST + WorkManager"]
-    DATA --> EXPORT["Экспорт и резервные копии<br/>PDF/CSV, FileProvider"]
-    DATA --> REFERENCES["Локальный кэш справочника<br/>модели и интервалы"]
-
     CLIENT --> PLATFORM["Платформенные сервисы Android"]
-    PLATFORM --> NOTIF["Уведомления<br/>WorkManager + NotificationManager"]
-    PLATFORM --> WIDGET["Виджет рабочего стола"]
-    PLATFORM --> PRIVACY["Разрешения, приватность,<br/>локальное хранение"]
 
     BACKEND --> AUTH["Auth-модуль<br/>JWT, bcrypt"]
     BACKEND --> SYNCSRV["Sync-модуль<br/>pull/push, last-write-wins"]
@@ -116,7 +99,7 @@ flowchart TD
 
 ### 3.1. Диаграмма вариантов использования
 
-В Mermaid нет отдельного типа «use case diagram», поэтому диаграмма построена в `flowchart`: акторы показаны внешними узлами, варианты использования — овалами внутри границы системы, связи `include`/`extend` — пунктирными стрелками. Нотация сохраняет смысл UML use case и корректно отображается в GitHub и IDE.
+Диаграмма использует тип `usecase-beta` (Mermaid 12.0+): акторы — стандартные UML-фигуры (стикмены), варианты использования — эллипсы внутри границы системы `AutoCalendar`. Связи «актор — вариант использования» показаны ассоциациями без стрелок; `include`/`extend` — пунктирными стрелками с ключевыми словами UML. Варианты `UC16` и `UC17` помечены стереотипом `<<Won't>>` и приглушены штриховым стилем: они показаны для полноты картины, но находятся за границей MVP. Для рендеринга нужен Mermaid 12+ (GitHub и VS Code используют Mermaid 12).
 
 Акторы:
 
@@ -124,58 +107,61 @@ flowchart TD
 - **Система уведомлений** — вторичный актор, доставляет напоминания.
 - **Сервер синхронизации** — вторичный актор, участвует только при включённой синхронизации.
 
+`UC13`–`UC15` — внутренние варианты использования: они не связаны с актором напрямую, а подключаются через `include`/`extend`.
+
 ```mermaid
-flowchart LR
-    USER(["Автовладелец"])
-    NOTIFIER(["Система уведомлений"])
-    SERVER(["Сервер синхронизации"])
+usecase-beta
+direction LR
+accTitle: Варианты использования AutoCalendar
+accDescr {
+  Автовладелец ведёт автомобили, жидкости и замены, смотрит календарь и расходы.
+  Система уведомлений доставляет напоминания, сервер синхронизации участвует при включённой синхронизации.
+  UC16 и UC17 отмечены как Won't и выходят за границы MVP.
+}
 
-    subgraph SYS["AutoCalendar"]
-        UC1(["Просмотреть статус жидкостей"])
-        UC2(["Переключить автомобиль"])
-        UC3(["Добавить автомобиль"])
-        UC4(["Открыть карточку жидкости"])
-        UC5(["Добавить запись о замене"])
-        UC6(["Получить напоминание"])
-        UC7(["Посмотреть календарь замен"])
-        UC8(["Посмотреть расходы"])
-        UC9(["Синхронизировать данные"])
-        UC10(["Настроить синхронизацию"])
-        UC11(["Экспортировать историю"])
-        UC12(["Восстановить из резервной копии"])
-        UC13(["Проверить данные формы"])
-        UC14(["Показать ошибку валидации"])
-        UC15(["Сохранить локально и повторить позже"])
-        UC16(["Подключить OBD-сканер"])
-        UC17(["Открыть веб-клиент"])
-    end
+actor USER("Автовладелец")
+actor NOTIFIER("Система уведомлений")
 
-    USER --> UC1
-    USER --> UC2
-    USER --> UC3
-    USER --> UC4
-    USER --> UC5
-    USER --> UC7
-    USER --> UC8
-    USER --> UC10
-    USER --> UC11
-    USER --> UC12
+systemBoundary "AutoCalendar"
+  UC1("Просмотреть статус жидкостей")
+  UC2("Переключить автомобиль")
+  UC3("Добавить автомобиль")
+  UC4("Открыть карточку жидкости")
+  UC5("Добавить запись о замене")
+  UC6("Получить напоминание")
+  UC7("Посмотреть календарь замен")
+  UC8("Посмотреть расходы")
+  UC9("Синхронизировать данные")
+  UC10("Настроить синхронизацию")
+  UC11("Экспортировать историю")
+  UC12("Восстановить из резервной копии")
+  UC13("Проверить данные формы")
+  UC14("Показать ошибку валидации")
+  UC15("Сохранить локально и повторить позже")
+  UC16("Подключить OBD-сканер") <<Won't>>
+  UC17("Открыть веб-клиент") <<Won't>>
+end
 
-    UC1 --> UC4
-    UC4 --> UC5
-    UC5 -.->|"include"| UC13
-    UC13 -.->|"extend: ошибка"| UC14
-    UC1 --> UC7
-    UC7 --> UC4
-    UC10 --> UC9
-    UC9 -.->|"extend: нет сети"| UC15
-    UC9 --> UC6
+USER -- UC1
+USER -- UC2
+USER -- UC3
+USER -- UC4
+USER -- UC5
+USER -- UC7
+USER -- UC8
+USER -- UC10
+USER -- UC11
+USER -- UC12
+USER -- UC16
+USER -- UC17
+NOTIFIER -- UC6
 
-    NOTIFIER --> UC6
-    SERVER --> UC9
+UC5 ..> : include UC13
+UC14 ..> : extend UC13
+UC15 ..> : extend UC9
 
-    UC16 -.->|"за границей MVP (Won't)"| SYS
-    UC17 -.->|"за границей MVP (Won't)"| SYS
+classDef outOfScope stroke-dasharray: 4 3,stroke:#8a8a8a,color:#666
+class UC16,UC17 outOfScope
 ```
 
 | ID | Вариант использования | Актор | Связанные требования |
@@ -192,9 +178,9 @@ flowchart LR
 | UC-10 | Настроить синхронизацию | Автовладелец | FR-10 |
 | UC-11 | Экспортировать историю | Автовладелец | FR-07, FR-16 |
 | UC-12 | Восстановить из резервной копии | Автовладелец | FR-11 |
-| UC-13 | Проверить данные формы | Система (include) | FR-06, NFR-04 |
-| UC-14 | Показать ошибку валидации | Система (extend) | FR-06, NFR-04 |
-| UC-15 | Сохранить локально и повторить позже | Система (extend) | FR-09, FR-10, NFR-04 |
+| UC-13 | Проверить данные формы | — (внутренний) | FR-06, NFR-04 |
+| UC-14 | Показать ошибку валидации | — (внутренний) | FR-06, NFR-04 |
+| UC-15 | Сохранить локально и повторить позже | — (внутренний) | FR-09, FR-10, NFR-04 |
 | UC-16 | Подключить OBD-сканер | Автовладелец | За границей MVP |
 | UC-17 | Открыть веб-клиент | Автовладелец | За границей MVP |
 
@@ -204,7 +190,7 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-    START((Начало)) --> A["Открыть приложение"]
+    START(( )) --> A["Открыть приложение"]
     A --> B["Загрузить выбранный автомобиль<br/>и список жидкостей"]
     B --> C["Показать главный экран:<br/>остаток км/дней, статусы"]
     C --> D["Выбрать жидкость"]
@@ -217,7 +203,7 @@ flowchart TD
     J --> K["Пересчитать остаток<br/>по пробегу и времени"]
     K --> L["Обновить карточку и главный экран"]
     L --> M["Показать подтверждение"]
-    M --> FINISH([Конец])
+    M --> FINISH(((Конец)))
 ```
 
 ### 3.3. Диаграмма активности: альтернативный сценарий
@@ -226,7 +212,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    START((Начало)) --> A["Открыть раздел «Календарь»"]
+    START(( )) --> A["Открыть раздел «Календарь»"]
     A --> B["Показать замены на 30 дней"]
     B --> C{"Нужен более широкий горизонт?"}
     C -->|Да| D["Выбрать «90 дней»"]
@@ -239,7 +225,7 @@ flowchart TD
     I --> J["Нажать «Добавить замену»"]
     J --> K["Заполнить и сохранить запись"]
     K --> L["Вернуться к календарю<br/>с обновлёнными сроками"]
-    L --> FINISH([Конец])
+    L --> FINISH(((Конец)))
 ```
 
 ### 3.4. Диаграмма активности: обработка исключительной ситуации
@@ -248,7 +234,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    START((Начало)) --> A["Открыть форму замены"]
+    START(( )) --> A["Открыть форму замены"]
     A --> B["Ввести дату, пробег,<br/>стоимость и бренд"]
     B --> C["Нажать «Сохранить»"]
     C --> D{"Формат даты корректен?"}
@@ -260,7 +246,7 @@ flowchart TD
     H -->|Да| J{"Стоимость >= 0?"}
     J -->|Нет| K["Показать ошибку:<br/>некорректная стоимость"]
     J -->|Да| L["Сохранить запись<br/>и пересчитать прогноз"]
-    L --> FINISH([Конец])
+    L --> FINISH(((Конец)))
 
     E --> M{"Пользователь исправляет данные?"}
     G --> M
@@ -409,126 +395,7 @@ flowchart LR
 
 Правило зависимостей: Presentation зависит от Domain, Domain не зависит от Data и Android, Data реализует интерфейсы Domain. Прототип сохраняет это правило: экраны обращаются к `AutoCalendarViewModel`, а расчёт ресурса вынесен в `Fluid`.
 
-### 5.2. Доменные контракты (Kotlin)
-
-```kotlin
-package com.example.autocalendar.domain
-
-import java.time.LocalDate
-
-data class FluidForecast(
-    val remainingKm: Int,
-    val remainingDays: Long,
-    val effectiveIntervalKm: Int,
-    val urgency: Urgency
-)
-
-interface FluidResourceCalculator {
-    fun calculate(fluid: Fluid, car: Car, today: LocalDate): FluidForecast
-}
-
-sealed interface AppError {
-    data class Validation(val field: String, val reason: String) : AppError
-    data class NotFound(val entity: String, val id: String) : AppError
-    data class Storage(val cause: Throwable) : AppError
-    data class Network(val cause: Throwable) : AppError
-    data class Unauthorized(val reason: String) : AppError
-}
-
-sealed interface AppResult<out T> {
-    data class Success<T>(val value: T) : AppResult<T>
-    data class Failure(val error: AppError) : AppResult<Nothing>
-}
-
-data class AddReplacementInput(
-    val carId: String,
-    val fluidId: String,
-    val date: LocalDate,
-    val mileageKm: Int,
-    val costRub: Int,
-    val brand: String,
-    val note: String
-)
-
-class AddReplacementUseCase(
-    private val replacementRepository: ReplacementRepository,
-    private val reminderScheduler: ReminderScheduler,
-    private val calculator: FluidResourceCalculator
-) {
-    suspend operator fun invoke(input: AddReplacementInput): AppResult<Replacement> =
-        replacementRepository.addReplacement(input).also { result ->
-            if (result is AppResult.Success) {
-                reminderScheduler.reschedule(input.fluidId)
-            }
-        }
-}
-```
-
-### 5.3. Контракты репозиториев и платформенных сервисов
-
-```kotlin
-package com.example.autocalendar.data
-
-import com.example.autocalendar.domain.AppResult
-import kotlinx.coroutines.flow.Flow
-
-interface CarRepository {
-    fun observeCars(): Flow<List<Car>>
-    suspend fun getCar(carId: String): AppResult<Car>
-    suspend fun addCar(car: Car): AppResult<Unit>
-    suspend fun updateMileage(carId: String, mileageKm: Int): AppResult<Unit>
-    suspend fun deleteCar(carId: String): AppResult<Unit>
-}
-
-interface FluidRepository {
-    fun observeFluids(carId: String): Flow<List<Fluid>>
-    suspend fun getFluid(fluidId: String): AppResult<Fluid>
-    suspend fun updateInterval(
-        fluidId: String,
-        intervalKm: Int,
-        intervalMonths: Int
-    ): AppResult<Unit>
-    suspend fun setNotificationsEnabled(fluidId: String, enabled: Boolean): AppResult<Unit>
-}
-
-interface ReplacementRepository {
-    fun observeHistory(fluidId: String): Flow<List<Replacement>>
-    suspend fun addReplacement(input: AddReplacementInput): AppResult<Replacement>
-    suspend fun deleteReplacement(replacementId: String): AppResult<Unit>
-}
-
-interface ReminderScheduler {
-    fun schedule(fluid: Fluid, car: Car)
-    fun cancel(fluidId: String)
-    fun reschedule(fluidId: String)
-}
-
-interface ExportService {
-    suspend fun exportPdf(carId: String): AppResult<String>   // Uri строкой для слоя domain
-    suspend fun exportCsv(carId: String): AppResult<String>
-}
-
-interface BackupService {
-    suspend fun createBackup(): AppResult<String>
-    suspend fun restoreBackup(uri: String): AppResult<Unit>
-}
-
-interface SyncService {
-    suspend fun sync(): AppResult<SyncReport>
-    fun observeStatus(): Flow<SyncStatus>
-}
-
-data class SyncReport(
-    val uploaded: Int,
-    val downloaded: Int,
-    val conflicts: Int,
-    val finishedAt: java.time.Instant
-)
-
-enum class SyncStatus { DISABLED, IDLE, SYNCING, ERROR, OFFLINE }
-```
-
-### 5.4. REST API синхронизации (C# / ASP.NET Core)
+### 5.2. REST API синхронизации (C# / ASP.NET Core)
 
 Базовый URL: `https://api.autocalendar.example/api/v1`. Формат: JSON UTF-8, даты — ISO-8601 UTC. Аутентификация — `Authorization: Bearer <JWT>`. Все соединения только по TLS 1.3 (NFR-05).
 
@@ -602,7 +469,7 @@ enum class SyncStatus { DISABLED, IDLE, SYNCING, ERROR, OFFLINE }
 
 Для повторной отправки используется заголовок `Idempotency-Key` и `client_change_id`: сервер не создаёт дубль, если изменение уже принято.
 
-### 5.5. Форматы данных и правила совместимости
+### 5.3. Форматы данных и правила совместимости
 
 - Локальные и серверные сущности используют одинаковые UUID и ISO-даты; время — UTC.
 - Версия API указывается в пути (`/api/v1`), ломающие изменения — только через `/api/v2`.
@@ -632,8 +499,8 @@ Wireframe-ы согласованы внутри команды до начал�
 │ └──────────────────────────────────────┘ │
 │ Жидкости              2 требуют внимания │
 │ ┌──────────────────────────────────────┐ │
-│ │▐ Моторное масло          ● Скоро    │ │
-│ │▐ Mobil 1 · 5W-30, API SP            │ │
+│ │▐ Моторное масло          ● Скоро     │ │
+│ │▐ Mobil 1 · 5W-30, API SP             │ │
 │ │▐ Осталось 5 800 км   По времени 11 дн│ │
 │ │▐ ██████████████████████░  97%        │ │
 │ │▐ Интервал 10 000 км / 12 мес.        │ │
@@ -666,9 +533,9 @@ Wireframe-ы согласованы внутри команды до начал�
 │ ┌──────────────────────────────────────┐ │
 │ │ (T) Toyota Camry, 2019      [Выбран] │ │
 │ │ VIN JTNBE...4587                     │ │
-│ │ 84 200 км · Смешанный · 5 жидкостей   │ │
+│ │ 84 200 км · Смешанный · 5 жидкостей  │ │
 │ │ ● Просрочено                         │ │
-│ │                        Открыть главную│ │
+│ │                       Открыть главную│ │
 │ └──────────────────────────────────────┘ │
 │ ┌──────────────────────────────────────┐ │
 │ │ (K) Kia Sportage, 2021               │ │
@@ -747,7 +614,7 @@ Wireframe-ы согласованы внутри команды до начал�
 │ │ Сервис, артикул, особенности         │ │
 │ └──────────────────────────────────────┘ │
 │ ┌──────────────────────────────────────┐ │
-│ │ ⚠ Пробег не может быть меньше        │ │
+│ │ ⚠ Пробег не может быть меньше       │ │
 │ │   предыдущей замены (80 000 км)      │ │
 │ └──────────────────────────────────────┘ │
 │ [ Сохранить замену ]                     │

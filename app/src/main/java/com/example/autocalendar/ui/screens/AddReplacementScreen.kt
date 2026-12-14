@@ -50,6 +50,7 @@ fun AddReplacementScreen(
     var mileageText by rememberSaveable { mutableStateOf(car.mileageKm.toString()) }
     var costText by rememberSaveable { mutableStateOf("") }
     var brandText by rememberSaveable { mutableStateOf("") }
+    var specText by rememberSaveable { mutableStateOf("") }
     var noteText by rememberSaveable { mutableStateOf("") }
 
     LaunchedEffect(selectedFluidId) {
@@ -157,6 +158,19 @@ fun AddReplacementScreen(
         )
 
         OutlinedTextField(
+            value = specText,
+            onValueChange = {
+                specText = it
+                viewModel.clearFormError()
+            },
+            label = { Text("Вязкость / спецификация") },
+            placeholder = { Text(selectedFluid?.spec ?: "Например, 5W-30 API SP") },
+            supportingText = { Text("Подсказка: значение из предыдущей замены") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        OutlinedTextField(
             value = noteText,
             onValueChange = { noteText = it },
             label = { Text("Комментарий") },
@@ -176,6 +190,7 @@ fun AddReplacementScreen(
                     mileageText = mileageText,
                     costText = costText,
                     brand = brandText,
+                    spec = specText,
                     note = noteText
                 )
             },

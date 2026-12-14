@@ -253,7 +253,7 @@ private fun replacement(
     costRub: Int,
     brand: String,
     note: String = ""
-): Replacement = Replacement(id, date, mileageKm, costRub, brand, note)
+): Replacement = Replacement(id, date, mileageKm, costRub, brand, note = note)
 
 /** Набор жидкостей, который создаётся вместе с новым автомобилем. */
 fun defaultFluidsForNewCar(

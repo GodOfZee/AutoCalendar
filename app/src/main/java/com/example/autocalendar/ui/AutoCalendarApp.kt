@@ -25,9 +25,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.autocalendar.AutoCalendarApplication
 import com.example.autocalendar.ui.screens.AddCarScreen
 import com.example.autocalendar.ui.screens.AddReplacementScreen
 import com.example.autocalendar.ui.screens.CalendarScreen
@@ -40,7 +42,11 @@ import com.example.autocalendar.ui.screens.SettingsScreen
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AutoCalendarApp(
-    viewModel: AutoCalendarViewModel = viewModel()
+    viewModel: AutoCalendarViewModel = viewModel(
+        factory = AutoCalendarViewModel.factory(
+            (LocalContext.current.applicationContext as AutoCalendarApplication).container
+        )
+    )
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
 
